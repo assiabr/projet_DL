@@ -1,4 +1,4 @@
-# Bilan d'avancement — 9 décembre 2026
+# Bilan d'avancement — 16 décembre 2026
 
 ## Où on en est
 
@@ -7,8 +7,8 @@
 | Partie 1, tôles : exploration (étape 1) | fait |
 | Partie 1, tôles : référence sans deep learning (étape 2) | fait |
 | Partie 1, tôles : classification deep learning (étape 3) | fait |
-| Partie 1, tôles : localisation (étape 4) | à faire |
-| Partie 1, tôles : analyse des erreurs, robustesse | à faire |
+| Partie 1, tôles : localisation (étape 4) | fait : référence sans DL et YOLO, sur la validation |
+| Partie 1, tôles : analyse des erreurs, robustesse | localisation : fait (par type, par taille, conditions dégradées) |
 | Partie 2, défauts rares | à faire |
 | Partie 3, pompes : découpage et référence classique | fait, résultats provisoires |
 | Partie 3, pompes : modèle deep learning, détection précoce | à faire |
@@ -68,11 +68,74 @@ Lecture :
 Conclusion provisoire : la classification seule est presque résolue, y compris sans deep learning.
 La localisation et les défauts rares seront plus discriminants.
 
+## Résultats — partie 1, localisation
+
+Validation, 120 images, 263 défauts annotés. Même mesure pour les deux méthodes (`localisation_commun.py`) :
+une boîte est correcte si son IoU avec un défaut annoté encore libre atteint 0,3 (contours flous, choix fixé
+avant les mesures, comme à l'étape 11 du TD 2) ; 0,5 est aussi rapporté. Tableaux dans `projet/resultats/`.
+
+| Méthode | Précision | Rappel | F1 | Tôles où un défaut est trouvé |
+| --- | --- | --- | --- | --- |
+| Référence sans DL : écart au fond local (flou 25, seuil 2 écarts-types, fermeture 9, aire 800 px) | 0,571 | 0,380 | 0,457 | 68 % |
+| YOLOv8n 640 px, seuil de confiance 0,30 | 0,767 | 0,764 | 0,766 | 95 % |
+
+À IoU 0,5 : F1 0,233 pour la référence, 0,712 pour YOLO. Avec le type exigé (IoU 0,5) : 0,228 (type donné par
+le SVM de la classification) contre 0,709. mAP@0.5 de YOLO : 0,808 (mAP@0.5:0.95 : 0,482).
+
+Rappel par type (IoU 0,3) et AP@0.5 de YOLO par type :
+
+| | crazing | inclusion | patches | pitted_surface | rolled-in_scale | scratches |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rappel, référence | 0,33 | 0,31 | 0,30 | 0,60 | 0,57 | 0,31 |
+| Rappel, YOLO | 0,49 | 0,79 | 0,96 | 0,92 | 0,55 | 0,95 |
+| AP@0.5, YOLO | 0,59 | 0,89 | 0,94 | 0,83 | 0,68 | 0,93 |
+
+Rappel par taille de défaut (part de l'image) : petits (< 2 %, 22 boîtes) 0 % pour la référence, 73 % pour YOLO ;
+moyens (2 à 10 %, 98 boîtes) 29 % contre 79 % ; grands (> 10 %, 143 boîtes) 50 % contre 76 %.
+
+Choix faits sur la validation :
+
+- Référence : 256 réglages essayés (une première grille plus petite avait son optimum au bord, elle a été
+  élargie). Les cinq meilleurs sont à moins de 0,03 de F1 : plateau, le réglage exact compte peu.
+- YOLO : trois variantes ré-entraînées (100 époques au plus, arrêt si pas de progrès pendant 25, graine 0) ;
+  mAP@0.5 val : yolov8n 320 px 0,787, **yolov8n 640 px 0,808**, yolov8s 640 px 0,758. Le plus gros modèle fait
+  moins bien : avec 1 080 images d'entraînement, il sur-apprend. Écart n 320 / n 640 faible sur 120 images.
+- Seuil de confiance 0,30 : meilleur F1 sur la validation, **provisoire** tant que `COUTS` n'est pas rempli
+  (`choisir_seuil()` minimise alors coût des oublis + coût des fausses alertes).
+- La meilleure époque, la variante et le seuil sont tous choisis sur la même validation (120 images) : les
+  chiffres ci-dessus sont un peu optimistes, seul le test dira la vraie valeur.
+
+Lecture :
+
+- YOLO double le rappel de la référence avec une meilleure précision, et sait nommer le défaut.
+- Points faibles de YOLO : `crazing` (rappel 0,49) et `rolled-in_scale` (0,55), des textures diffuses dont les
+  contours sont ambigus, y compris dans les annotations (voir `resultats/localisation_exemples_val.png`).
+- La référence ne trouve aucun petit défaut : l'aire minimale qui limite ses fausses alertes les élimine.
+
+Robustesse (validation dégradée, réglages et seuil gelés, `resultats/localisation_robustesse_val.csv`) :
+
+| Condition | Rappel, référence | Rappel, YOLO |
+| --- | --- | --- |
+| aucune | 0,38 | 0,76 |
+| flou sigma 1 / 2 | 0,20 / 0,16 | 0,52 / 0,43 |
+| bruit écart-type 8 / 20 | 0,35 / 0,27 | 0,46 / **0,17** |
+| sous-exposition x 0,6 / surexposition x 1,4 | 0,38 / 0,36 | 0,75 / 0,76 |
+
+YOLO supporte bien les variations d'éclairage mais pas le flou ni surtout le bruit : avec un bruit fort, il fait
+moins bien que la référence. Conditions de déploiement à écrire dans la recommandation (mise au point et bruit de
+la caméra contrôlés) ; piste : ajouter du bruit et du flou aux augmentations d'entraînement.
+
+Limite importante pour l'usine : toutes les images NEU-DET contiennent un défaut. On ne peut donc pas mesurer les
+fausses alertes sur des tôles saines, qui sont l'essentiel de la production.
+
+Durées : entraînement de YOLOv8n 640 px 7,5 min sur GPU (RTX PRO 2000, environnement CUDA à part) ; évaluation
+depuis les poids sauvegardés 15 s sur CPU, dans l'environnement du dépôt.
+
 ## Résultats — partie 3, pompes (provisoires)
 
 Validation, 7 séries. Seuil provisoire : quantile 99 % des scores normaux d'entraînement
-(à remplacer par un seuil tiré des coûts). Chiffres obtenus sur les CSV SKAB d'origine,
-à confirmer en lançant `projet/pompes/skab_reference.py`.
+(à remplacer par un seuil tiré des coûts). Chiffres confirmés le 16/12 en relançant
+`projet/pompes/skab_reference.py` (identiques).
 
 | Détecteur | Précision moyenne | Épisodes détectés | Délai médian | Séries avec fausse alerte |
 | --- | --- | --- | --- | --- |
@@ -90,16 +153,23 @@ Points de vigilance :
 
 ## Pour reprendre le travail
 
-- Les poids (`projet/modeles/`) ne sont pas versionnés. Pour repartir des mêmes modèles, relancer
-  `reference_classique.py` (~1 min) puis `deep_classification.py` (~10 min).
+- NEU-DET : utiliser l'archive Kaggle `rdsunday/neu-urface-defect-database` (dossiers `IMAGES/` et
+  `ANNOTATIONS/`). Une archive rangée autrement donne un autre découpage, donc un autre test (voir le README).
+- Localisation : les poids et réglages retenus sont versionnés dans `projet/sauvegardes/` ; `localisation_yolo.py
+  evaluer` repart de là sans rien ré-entraîner.
+- Partie 2 : `localisation_yolo.entrainer_variante(variante, parties=..., dossier_jeu=..., dossier_sortie=...)`
+  ré-entraîne YOLO sur un découpage modifié (type réduit à 15 images en entraînement), et les fonctions de
+  `localisation_commun.py` donnent les mêmes mesures (dont le rappel par type) pour comparer.
+- Les poids de la classification (`projet/modeles/`) ne sont pas versionnés. Pour repartir des mêmes modèles,
+  relancer `reference_classique.py` (~1 min) puis `deep_classification.py` (~10 min sur CPU). Pour le rendu, ils
+  devront aller dans `projet/sauvegardes/` : le pipeline doit repartir des sauvegardes.
 - Ne pas changer `GRAINE` ni les paramètres de découpage dans `config.py` : le test doit rester le même.
 - Les fonctions `lire_xml`, `lister_fichiers` (`toles/exploration.py`), `preparer`, `bilan`
   (`toles/reference_classique.py`) sont réutilisables pour la localisation et les défauts rares.
 
 ## Reste à faire, par ordre de priorité
 
-1. **Localisation** (partie 1, étape 4) : détecteur sur le découpage commun
-   (`tp.voc_vers_yolo(..., parties=tp.decoupage_neu())`), mAP par type.
+1. ~~Localisation~~ : fait (reste le seuil tiré des coûts, automatique une fois `COUTS` rempli).
 2. **Défauts rares** (partie 2) : choisir le type, réduire son entraînement à ~15 images
    (plusieurs tirages), mesurer la perte et ce que récupèrent 2 ou 3 solutions.
 3. **Hypothèses de coût** : remplir `COUTS` dans `config.py` avec une justification pour chacune.
