@@ -1,0 +1,6 @@
+{
+  "variante": "yolov8n_640",
+  "taille": 640,
+  "mAP@0.5 (val)": 0.8075,
+  "critere": "meilleur mAP@0.5 sur la validation parmi yolov8n_320, yolov8n_640, yolov8s_640"
+}

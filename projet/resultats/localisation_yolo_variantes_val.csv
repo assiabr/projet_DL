@@ -1,0 +1,4 @@
+variante,mAP@0.5 (val),mAP@0.5:0.95 (val),durée d'entraînement (min),taille
+yolov8n_640,0.8075,0.4824,7.5,640
+yolov8n_320,0.7866,0.4647,3.3,320
+yolov8s_640,0.7584,0.4611,14.0,640
