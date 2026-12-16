@@ -1,0 +1,9 @@
+{
+  "reglage": {
+    "sigma": 25,
+    "k": 2.0,
+    "noyau": 9,
+    "aire": 800
+  },
+  "critere": "meilleur F1 sur la validation, sans classe, IoU >= 0,3"
+}
