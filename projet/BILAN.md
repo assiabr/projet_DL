@@ -13,7 +13,7 @@
 | Partie 3, pompes : découpage et référence classique | fait, résultats provisoires |
 | Partie 3, pompes : modèle deep learning, détection précoce | fait (validation) : autoencodeur, seuils tirés des coûts, analyse série par série ; reste le test |
 | Hypothèses de coût et seuils | fixées le 18/12 (`config.py`) ; seuils des tôles et de la partie 2 recalculés (0,30 → 0,10) |
-| Pipeline à commande unique, README racine, rapport | `main.py` : localisation (partie 1), partie 2 et partie 3 branchées, 80 s sur CPU ; reste la classification de la partie 1 ; README racine et rapport à faire |
+| Pipeline à commande unique, README racine, rapport | `main.py` : les trois parties branchées, classification de la partie 1 comprise, 176 s sur CPU (validation) ; README racine et rapport à faire |
 
 Tous les chiffres ci-dessous sont sur la **validation**. Le test n'a été utilisé par aucun script.
 
@@ -57,7 +57,7 @@ Validation, 120 images, mêmes images et même métrique pour les trois méthode
 | --- | --- | --- | --- |
 | LBP + HOG + statistiques, SVM RBF (C=1, γ=0,001) | 0,983 | 0,983 | 0,983 |
 | ResNet18 ImageNet gelé + régression logistique (C=1) | 0,992 | 0,992 | 0,992 |
-| ResNet18 fine-tuné, 160 px, meilleure époque (4 sur 8) | 1,000 | 1,000 | 1,000 |
+| ResNet18 fine-tuné, 160 px, meilleure époque (3 sur 8) | 1,000 | 1,000 | 1,000 |
 
 Lecture :
 
@@ -65,9 +65,13 @@ Lecture :
   sur 120. L'intervalle de confiance à 95 % de la référence classique va d'environ 94 % à 99,5 %.
   Seul le test (600 images) pourra les comparer.
 - Le 1,000 du fine-tuning est optimiste : l'époque a été choisie sur cette même validation, et le F1
-  varie fortement d'une époque à l'autre (0,762 à l'époque 2, 0,930 à l'époque 7).
+  varie fortement d'une époque à l'autre (0,913 à l'époque 2, 0,820 à l'époque 7). Ré-entraîné le 18/12 sur une autre
+  machine avec les mêmes réglages, la meilleure époque est passée de 4 à 3 : le fine-tuning n'est pas reproductible à
+  l'identique d'un processeur à l'autre, la référence et ResNet18 gelé le sont (mêmes chiffres).
 - Les deux erreurs de la référence classique sont des `patches` (un classé `crazing`, un `scratches`).
-- Durées sur CPU : descripteurs classiques 41 s, ResNet18 gelé 20 s, fine-tuning 55 à 80 s par époque.
+- Durées sur CPU : descripteurs classiques 41 s, ResNet18 gelé 14 à 20 s, fine-tuning 38 à 80 s par époque selon la
+  machine. Les trois modèles retenus sont versionnés dans `projet/sauvegardes/` ; `deep_classification.py evaluer`
+  les compare depuis ces sauvegardes en 10 s (`resultats/classification_val.csv`).
 
 Conclusion provisoire : la classification seule est presque résolue, y compris sans deep learning.
 La localisation et les défauts rares seront plus discriminants.
@@ -298,9 +302,9 @@ Lecture :
 - Partie 2 : `localisation_yolo.entrainer_variante(variante, parties=..., dossier_jeu=..., dossier_sortie=...)`
   ré-entraîne YOLO sur un découpage modifié (type réduit à 15 images en entraînement), et les fonctions de
   `localisation_commun.py` donnent les mêmes mesures (dont le rappel par type) pour comparer.
-- Les poids de la classification (`projet/modeles/`) ne sont pas versionnés. Pour repartir des mêmes modèles,
-  relancer `reference_classique.py` (~1 min) puis `deep_classification.py` (~10 min sur CPU). Pour le rendu, ils
-  devront aller dans `projet/sauvegardes/` : le pipeline doit repartir des sauvegardes.
+- Classification : les trois modèles retenus sont versionnés dans `projet/sauvegardes/` (`toles_reference.joblib`,
+  `toles_resnet18_gele.joblib`, `toles_resnet18_finetune.pt`). Pour les refaire : `reference_classique.py entrainer`
+  (~1 min) puis `deep_classification.py entrainer` (~5 à 10 min sur CPU).
 - Ne pas changer `GRAINE` ni les paramètres de découpage dans `config.py` : le test doit rester le même.
 - Les fonctions `lire_xml`, `lister_fichiers` (`toles/exploration.py`), `preparer`, `bilan`
   (`toles/reference_classique.py`) sont réutilisables pour la localisation et les défauts rares.
@@ -312,7 +316,7 @@ Lecture :
 3. ~~Hypothèses de coût~~ : fixées le 18/12 (tôles 1 000 / 50 € par défaut, pompes 10 000 / 500 / 5 000 €/h).
    Seuils et chiffres des parties 1 et 2 recalculés avec ces coûts (`main.py` sur la validation, 18/12).
 4. ~~Pompes~~ : fait sur la validation, coûts des pompes fixés ; reste l'évaluation sur le test, à la fin.
-5. **Pipeline** `projet/main.py` : localisation de la partie 1, parties 2 et 3 branchées (80 s sur CPU, validation) ;
-   reste la classification de la partie 1 (`reference_classique.py` et `deep_classification.py` réentraînent et
-   n'acceptent pas `--partie` / `--confirmer-test` ; leurs poids ne sont pas versionnés).
+5. ~~Pipeline~~ `projet/main.py` : les trois parties branchées, classification de la partie 1 comprise (modes
+   `entrainer` / `evaluer`, modèles versionnés) ; 176 s sur CPU (i5-1335U, validation). Reste l'évaluation sur le test,
+   une seule fois, tous ensemble.
 6. **Rapport** (10 pages) et README racine.

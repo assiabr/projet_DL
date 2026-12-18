@@ -18,6 +18,7 @@ PROJET = Path(__file__).resolve().parent
 # (nom, script, arguments). Chaque partie s'ajoute ici quand elle est prête ; le script doit accepter
 # --partie val|test et --confirmer-test.
 ETAPES = [
+    ("Partie 1, classification", "toles/deep_classification.py", ["evaluer"]),   # les 3 méthodes, référence comprise
     ("Partie 1, localisation", "toles/localisation_yolo.py", ["evaluer"]),
     ("Partie 2, classification", "rares/rares_classification.py", []),
     ("Partie 2, localisation", "rares/rares_localisation.py", ["evaluer"]),

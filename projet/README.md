@@ -44,8 +44,9 @@ Les scripts sont à lancer dans cet ordre. Durées mesurées sur un portable, CP
 | `uv run python projet/verifier_donnees.py` | < 1 min | effectifs par partie |
 | `uv run python projet/toles/exploration.py` | < 1 min | `sorties/annotations_neu.csv`, `sorties/exemples_neu.png` |
 | `uv run python projet/toles/verifier_etiquettes.py` | < 10 s | bilan des images mixtes |
-| `uv run python projet/toles/reference_classique.py` | ~1 min | `modeles/toles_reference.joblib` |
-| `uv run python projet/toles/deep_classification.py` | ~10 min | `modeles/toles_resnet18_finetune.pt` |
+| `uv run python projet/toles/reference_classique.py entrainer` | ~1 min | `sauvegardes/toles_reference.joblib` |
+| `uv run python projet/toles/deep_classification.py entrainer` | ~10 min | `sauvegardes/toles_resnet18_gele.joblib`, `sauvegardes/toles_resnet18_finetune.pt` |
+| `uv run python projet/toles/deep_classification.py evaluer` | ~10 s (CPU) | `resultats/classification_val.csv` (les 3 méthodes) |
 | `uv run python projet/pompes/skab_reference.py` | ~1 min | tableau de validation SKAB |
 | `uv run python projet/pompes/skab_autoencodeur.py entrainer` | ~3 min (CPU, 3 variantes x 3 graines) | `sauvegardes/pompes_autoencodeur.pt`, `resultats/pompes_autoencodeur_variantes_val.csv` |
 | `uv run python projet/pompes/skab_autoencodeur.py evaluer` | ~10 s (CPU) | `resultats/pompes_comparaison_val.csv`, `pompes_par_serie_val.csv`, `pompes_scores_val.png` |
@@ -53,9 +54,9 @@ Les scripts sont à lancer dans cet ordre. Durées mesurées sur un portable, CP
 | `python projet/toles/localisation_yolo.py entrainer` (GPU, voir plus bas) | ~25 min sur GPU (3 variantes) | `sauvegardes/localisation_yolo.pt` |
 | `uv run python projet/toles/localisation_yolo.py evaluer` | ~15 s (CPU) | comparaison sur la validation dans `resultats/` |
 | `uv run python projet/toles/localisation_yolo.py robustesse` | ~35 s (CPU) | validation sous flou, bruit, éclairage (option) |
-| `uv run python projet/rares/rares_classification.py` | à mesurer (estimé ~3 min CPU) | `resultats/rares_classification_val.csv` |
+| `uv run python projet/rares/rares_classification.py` | ~15 s (CPU, quelques minutes au premier lancement) | `resultats/rares_classification_val.csv` |
 | `python projet/rares/rares_localisation.py entrainer` (GPU) | à mesurer (6 entraînements YOLO) | `sauvegardes/rares/*.pt` |
-| `uv run python projet/rares/rares_localisation.py evaluer` | à mesurer (CPU) | `resultats/rares_localisation_val.csv` |
+| `uv run python projet/rares/rares_localisation.py evaluer` | ~2 min (CPU) | `resultats/rares_localisation_val.csv` |
 
 ### Localisation : entraînement sur GPU
 
@@ -71,7 +72,7 @@ uv pip install --python ~/.venvs/projet-dl-gpu/bin/python -r /tmp/req.txt
 ~/.venvs/projet-dl-gpu/bin/python projet/toles/localisation_yolo.py entrainer
 ```
 
-`evaluer` donne aussi la mesure « avec classe » de la référence si `reference_classique.py` a été lancé avant (les
+`evaluer` donne aussi la mesure « avec classe » de la référence à partir de `sauvegardes/toles_reference.joblib` (les
 boîtes de la référence reçoivent alors le type prédit pour l'image par le SVM).
 
 `rares_localisation.py entrainer` s'entraîne de la même façon, dans le même environnement GPU. On peut lancer une
@@ -88,11 +89,12 @@ longue. L'évaluation, elle, repart des poids sauvegardés et tourne sur CPU.
 `donnees/NEU/`. Contrôle : `verifier_etiquettes.py` doit trouver 76, 5 et 42 images mixtes en entraînement,
 validation et test.
 
-`deep_classification.py --rapide` fait un essai d'une minute pour vérifier l'installation.
+`deep_classification.py entrainer --rapide` fait un essai d'une minute pour vérifier l'installation (rien n'est sauvegardé).
 
 Aucun script ne lit le jeu de test pour l'instant : il sera évalué une seule fois, par le pipeline final.
-Pipeline à commande unique : `uv run python projet/main.py` (validation) ou
+Pipeline à commande unique, environ 3 min sur CPU (176 s mesurées sur un i5-1335U, caches déjà calculés) :
+`uv run python projet/main.py` (validation) ou
 `uv run python projet/main.py --partie test --confirmer-test` (évaluation finale, une seule fois). Il lance les
-évaluations à partir des sauvegardes, sans ré-entraîner. Pour l'instant seule la partie 3 (pompes, ~5 s) y est
-branchée : chaque partie s'ajoute en une ligne dans la liste `ETAPES` de `main.py`, son script doit accepter
-`--partie val|test` et `--confirmer-test`.
+évaluations à partir des sauvegardes, sans ré-entraîner. Les trois parties y sont branchées (classification et
+localisation des tôles, défauts rares, pompes) ; une partie s'ajoute en une ligne dans la liste `ETAPES` de
+`main.py`, son script doit accepter `--partie val|test` et `--confirmer-test`.
