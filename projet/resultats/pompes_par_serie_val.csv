@@ -1,29 +1,29 @@
-détecteur,série,détecté,délai (s),fausses alertes
-Autoencodeur,valve1/6,False,,0
-Autoencodeur,valve1/7,True,69.0,0
-Autoencodeur,valve1/8,False,,0
-Autoencodeur,valve1/9,True,65.0,0
-Autoencodeur,valve1/10,True,139.0,0
-Autoencodeur,valve1/11,True,69.0,1
-Autoencodeur,valve1/12,True,11.0,1
-z max (capteur le plus écarté),valve1/6,False,,0
-z max (capteur le plus écarté),valve1/7,False,,0
-z max (capteur le plus écarté),valve1/8,False,,0
-z max (capteur le plus écarté),valve1/9,False,,0
-z max (capteur le plus écarté),valve1/10,False,,0
-z max (capteur le plus écarté),valve1/11,False,,0
-z max (capteur le plus écarté),valve1/12,False,,1
-PCA (erreur de reconstruction),valve1/6,False,,0
-PCA (erreur de reconstruction),valve1/7,False,,0
-PCA (erreur de reconstruction),valve1/8,False,,0
-PCA (erreur de reconstruction),valve1/9,False,,0
-PCA (erreur de reconstruction),valve1/10,True,46.0,0
-PCA (erreur de reconstruction),valve1/11,False,,1
-PCA (erreur de reconstruction),valve1/12,True,0.0,1
-Isolation Forest,valve1/6,True,81.0,1
-Isolation Forest,valve1/7,True,56.0,1
-Isolation Forest,valve1/8,True,11.0,0
-Isolation Forest,valve1/9,True,47.0,1
-Isolation Forest,valve1/10,True,62.0,0
-Isolation Forest,valve1/11,True,61.0,1
-Isolation Forest,valve1/12,True,2.0,0
+détecteur,série,détecté,délai (s),fausses alertes,coût (€)
+Autoencodeur,valve1/6,True,321,0,446
+Autoencodeur,valve1/7,True,64,0,89
+Autoencodeur,valve1/8,True,193,0,268
+Autoencodeur,valve1/9,True,4,1,506
+Autoencodeur,valve1/10,True,122,1,669
+Autoencodeur,valve1/11,True,67,1,593
+Autoencodeur,valve1/12,True,5,1,507
+z max (capteur le plus écarté),valve1/6,True,0,2,1000
+z max (capteur le plus écarté),valve1/7,True,60,0,83
+z max (capteur le plus écarté),valve1/8,True,95,1,632
+z max (capteur le plus écarté),valve1/9,True,0,2,1000
+z max (capteur le plus écarté),valve1/10,True,0,2,1000
+z max (capteur le plus écarté),valve1/11,True,0,2,1000
+z max (capteur le plus écarté),valve1/12,True,0,2,1000
+PCA (erreur de reconstruction),valve1/6,True,46,2,1064
+PCA (erreur de reconstruction),valve1/7,True,173,2,1240
+PCA (erreur de reconstruction),valve1/8,True,13,1,518
+PCA (erreur de reconstruction),valve1/9,True,12,2,1017
+PCA (erreur de reconstruction),valve1/10,True,0,2,1000
+PCA (erreur de reconstruction),valve1/11,True,11,2,1015
+PCA (erreur de reconstruction),valve1/12,True,0,2,1000
+Isolation Forest,valve1/6,True,100,0,139
+Isolation Forest,valve1/7,True,57,0,79
+Isolation Forest,valve1/8,True,11,0,15
+Isolation Forest,valve1/9,True,69,0,96
+Isolation Forest,valve1/10,True,62,0,86
+Isolation Forest,valve1/11,True,62,1,586
+Isolation Forest,valve1/12,True,4,0,6

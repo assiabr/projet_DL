@@ -1,0 +1,7 @@
+fausse alerte (€),détecteur,épisodes détectés,fausses alertes,coût total (€)
+100.0,Autoencodeur,7/7,7,1246
+100.0,Isolation Forest,7/7,1,607
+500.0,Autoencodeur,7/7,4,3078
+500.0,Isolation Forest,7/7,1,1007
+2500.0,Autoencodeur,7/7,4,11078
+2500.0,Isolation Forest,7/7,1,3007

@@ -1,5 +1,5 @@
-détecteur,seuil,AP,épisodes détectés,délai médian (s),séries avec fausse alerte
-Autoencodeur,0.843,0.747,5/7,69.0,2/7
-z max (capteur le plus écarté),3.2281,0.434,0/7,,1/7
-PCA (erreur de reconstruction),0.1273,0.421,2/7,23.0,2/7
-Isolation Forest,0.5913,0.857,7/7,56.0,4/7
+détecteur,seuil,AP,épisodes détectés,délai médian (s),séries avec fausse alerte,coût total (€)
+Autoencodeur,0.6865,0.747,7/7,67.0,4/7,3078
+z max (capteur le plus écarté),2.6444,0.434,7/7,0.0,6/7,5715
+PCA (erreur de reconstruction),0.0648,0.421,7/7,12.0,7/7,6854
+Isolation Forest,0.5958,0.857,7/7,62.0,1/7,1007

@@ -11,8 +11,8 @@
 | Partie 1, tôles : analyse des erreurs, robustesse | localisation : fait (par type, par taille, conditions dégradées) |
 | Partie 2, défauts rares | classification faite (validation) ; localisation : code prêt, entraînement GPU à lancer |
 | Partie 3, pompes : découpage et référence classique | fait, résultats provisoires |
-| Partie 3, pompes : modèle deep learning, détection précoce | fait (validation) : autoencodeur, analyse série par série ; seuil tiré des coûts automatique dès que `COUTS` est rempli |
-| Hypothèses de coût et seuils | à faire (`config.py`, section `COUTS`) |
+| Partie 3, pompes : modèle deep learning, détection précoce | fait (validation) : autoencodeur, seuils tirés des coûts, analyse série par série ; reste le test |
+| Hypothèses de coût et seuils | pompes : fait ; tôles : à faire (`config.py`, section `COUTS`) |
 | Pipeline à commande unique, README racine, rapport | à faire |
 
 Tous les chiffres ci-dessous sont sur la **validation**. Le test n'a été utilisé par aucun script.
@@ -224,31 +224,33 @@ les anomalies aussi bien que le normal. Deux corrections le rendent utile :
 - **pondération** de l'erreur de chaque capteur par l'inverse de son erreur normale d'entraînement : sinon la
   pression et le courant, bruités, dominent le score.
 
+Hypothèses de coût (`config.py`) : panne manquée 10 000 €, fausse alerte 500 €, retard 5 000 € par heure.
+Une panne manquée vaut 20 fausses alertes.
+
 Comparaison sur la validation (`resultats/pompes_comparaison_val.csv`), mêmes règles pour les quatre détecteurs :
 épisode détecté si une alerte sonne pendant l'anomalie ; fausse alerte = intervention inutile avant l'anomalie
-(une alerte qui dure ne relance pas d'intervention avant 5 min). Seuil provisoire tant que `COUTS` est vide :
-quantile 99 % des scores normaux de **validation**. Le quantile des scores d'entraînement ne convient pas : les
-séries de février sont 2 à 4 fois plus bruitées que celles du 9 mars (toute la validation), et le seuil de
-l'autoencodeur n'était alors jamais atteint.
+(une alerte qui dure ne relance pas d'intervention avant 5 min). Seuil de chaque détecteur : celui qui minimise le
+coût total sur la validation.
 
-| Détecteur | AP | Épisodes détectés | Délai médian | Délai max | Séries avec fausse alerte |
+| Détecteur | AP | Épisodes détectés | Délai médian | Séries avec fausse alerte | Coût total |
 | --- | --- | --- | --- | --- | --- |
-| Autoencodeur (dense, 16 s) | 0,747 | 5/7 | 69 s | 139 s | 2/7 |
-| Écart maximal par capteur | 0,434 | 0/7 | – | – | 1/7 |
-| PCA, erreur de reconstruction | 0,421 | 2/7 | 23 s | 46 s | 2/7 |
-| Isolation Forest | 0,857 | 7/7 | 56 s | 81 s | 4/7 |
+| Autoencodeur (dense, 16 s) | 0,747 | 7/7 | 67 s | 4/7 | 3 078 € |
+| Écart maximal par capteur | 0,434 | 7/7 | 0 s | 6/7 | 5 715 € |
+| PCA, erreur de reconstruction | 0,421 | 7/7 | 12 s | 7/7 | 6 854 € |
+| **Isolation Forest** | **0,857** | **7/7** | 62 s | **1/7** | **1 007 €** |
 
-(Le modèle sauvegardé est la graine 0 de la variante retenue : AP 0,747. Les chiffres de la référence diffèrent du
-tableau du 9/12 parce que le seuil et la règle de détection ont changé : seule une alerte pendant l'anomalie
-compte comme détection.)
+Sensibilité (`resultats/pompes_sensibilite_couts_val.csv`) : avec une fausse alerte à 100 € ou à 2 500 €,
+l'Isolation Forest reste le moins coûteux (607 € contre 1 246 €, 3 007 € contre 11 078 €).
 
 Lecture :
 
-- **L'autoencodeur ne bat pas l'Isolation Forest** sur SKAB : AP plus basse, deux épisodes manqués (`valve1/6`,
-  `valve1/8`), délais plus longs. Il fait en revanche bien mieux que les deux autres détecteurs classiques.
-- Série par série et figure `resultats/pompes_scores_val.png` : `pompes_par_serie_val.csv`.
+- **L'autoencodeur ne bat pas l'Isolation Forest** : à détection égale (7/7), il déclenche 4 fausses alertes
+  contre 1, et son délai maximal est plus long (321 s contre 100 s). Il fait mieux que les deux autres détecteurs.
+- Avec un seuil tiré des coûts, tous les détecteurs détectent les 7 pannes : manquer une panne coûte trop cher.
+  Ce qui les départage, ce sont les fausses alertes.
+- Seuils, variante et époque sont choisis sur les mêmes 7 séries de validation : les chiffres sont optimistes.
 - La validation ne contient que des pannes `valve1` du 9 mars ; le test contient des pannes `valve2`. Seul le
-  test dira si l'un ou l'autre détecteur se généralise à un autre type de panne.
+  test dira si les détecteurs se généralisent à un autre type de panne.
 
 ## Pour reprendre le travail
 
@@ -271,7 +273,7 @@ Lecture :
 1. ~~Localisation~~ : fait (reste le seuil tiré des coûts, automatique une fois `COUTS` rempli).
 2. **Défauts rares** (partie 2) : classification faite ; entraîner puis évaluer
    `rares_localisation.py` (GPU), et reporter les résultats ci-dessus.
-3. **Hypothèses de coût** : remplir `COUTS` dans `config.py` avec une justification pour chacune.
-4. ~~Pompes~~ : autoencodeur fait (validation) ; seuil tiré des coûts automatique une fois `COUTS` rempli.
+3. **Hypothèses de coût** : pompes fixées ; reste `COUTS["toles"]` dans `config.py`.
+4. ~~Pompes~~ : fait sur la validation, coûts des pompes fixés ; reste l'évaluation sur le test, à la fin.
 5. **Pipeline** `projet/main.py` à commande unique, moins de 15 min depuis les poids sauvegardés.
 6. **Rapport** (10 pages) et README racine.

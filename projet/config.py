@@ -32,10 +32,14 @@ COUTS = {
         "defaut_non_detecte": None,     # par tôle défectueuse livrée (éventuellement par type de défaut)
         "fausse_alerte": None,          # par tôle écartée ou contrôlée à tort
     },
+    # Pompes (partie 3). Hypothèses : une panne non anticipée arrête la ligne environ 4 h (4 x 2 000 € de
+    # production perdue) et demande une réparation (~2 000 €) ; une intervention inutile mobilise un technicien
+    # et arrête la pompe environ 1 h ; chaque heure de retard aggrave l'usure avant l'arrêt. Une panne manquée
+    # vaut donc 20 fausses alertes : c'est ce rapport qui fixe le seuil.
     "pompes": {
-        "panne_non_detectee": None,     # par épisode d'anomalie manqué
-        "fausse_alerte": None,          # par intervention inutile
-        "retard_par_heure": None,       # surcoût par heure de retard de détection
+        "panne_non_detectee": 10_000,   # par épisode d'anomalie manqué
+        "fausse_alerte": 500,           # par intervention inutile
+        "retard_par_heure": 5_000,      # surcoût par heure de retard de détection
     },
 }
 
