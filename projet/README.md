@@ -12,6 +12,7 @@ Le sujet est dans [`SUJET.md`](SUJET.md), l'état d'avancement dans [`BILAN.md`]
 
 ```
 projet/
+  main.py                       pipeline : relance les évaluations de chaque partie depuis les sauvegardes
   config.py                     graine, chemins, découpage, hypothèses de coût
   verifier_donnees.py           contrôle des données et du découpage
   toles/
@@ -90,4 +91,8 @@ validation et test.
 `deep_classification.py --rapide` fait un essai d'une minute pour vérifier l'installation.
 
 Aucun script ne lit le jeu de test pour l'instant : il sera évalué une seule fois, par le pipeline final.
-Le pipeline à commande unique (`main.py`) n'est pas encore écrit.
+Pipeline à commande unique : `uv run python projet/main.py` (validation) ou
+`uv run python projet/main.py --partie test --confirmer-test` (évaluation finale, une seule fois). Il lance les
+évaluations à partir des sauvegardes, sans ré-entraîner. Pour l'instant seule la partie 3 (pompes, ~5 s) y est
+branchée : chaque partie s'ajoute en une ligne dans la liste `ETAPES` de `main.py`, son script doit accepter
+`--partie val|test` et `--confirmer-test`.

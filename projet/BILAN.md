@@ -13,7 +13,7 @@
 | Partie 3, pompes : découpage et référence classique | fait, résultats provisoires |
 | Partie 3, pompes : modèle deep learning, détection précoce | fait (validation) : autoencodeur, seuils tirés des coûts, analyse série par série ; reste le test |
 | Hypothèses de coût et seuils | pompes : fait ; tôles : à faire (`config.py`, section `COUTS`) |
-| Pipeline à commande unique, README racine, rapport | à faire |
+| Pipeline à commande unique, README racine, rapport | `main.py` créé (partie 3 branchée, parties 1 et 2 à ajouter) ; README racine et rapport à faire |
 
 Tous les chiffres ci-dessous sont sur la **validation**. Le test n'a été utilisé par aucun script.
 
@@ -275,5 +275,5 @@ Lecture :
    `rares_localisation.py` (GPU), et reporter les résultats ci-dessus.
 3. **Hypothèses de coût** : pompes fixées ; reste `COUTS["toles"]` dans `config.py`.
 4. ~~Pompes~~ : fait sur la validation, coûts des pompes fixés ; reste l'évaluation sur le test, à la fin.
-5. **Pipeline** `projet/main.py` à commande unique, moins de 15 min depuis les poids sauvegardés.
+5. **Pipeline** `projet/main.py` : créé, partie 3 branchée ; ajouter les parties 1 et 2 dans `ETAPES` (moins de 15 min au total).
 6. **Rapport** (10 pages) et README racine.
