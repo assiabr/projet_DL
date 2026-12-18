@@ -1,10 +1,13 @@
 """Partie 1, étape 2 : référence sans deep learning pour la classification des tôles.
 
 Descripteurs de texture faits main (LBP, HOG, statistiques d'intensité et de gradient) puis un classifieur
-classique. Les réglages se font uniquement sur la validation ; le test n'est jamais lu ici.
+classique. Les réglages se font uniquement sur la validation.
 
-Lancer depuis la racine du dépôt :  uv run python projet/toles/reference_classique.py
-Écrit dans projet/cache/ (descripteurs) et projet/modeles/ (meilleur modèle) : dossiers non versionnés.
+Lancer depuis la racine du dépôt :
+    uv run python projet/toles/reference_classique.py entrainer     # choix du modèle sur la validation (~1 min)
+    uv run python projet/toles/reference_classique.py evaluer       # depuis projet/sauvegardes/
+    uv run python projet/toles/reference_classique.py evaluer --partie test --confirmer-test   # une seule fois
+Le modèle retenu est versionné dans projet/sauvegardes/toles_reference.joblib.
 
 Étiquette utilisée : le type du nom de fichier (type principal). Métrique tolérante : une prédiction est
 aussi comptée juste si ce type figure dans les annotations .xml de l'image (images mixtes).
@@ -90,19 +93,35 @@ def bilan(y, pred, annotees, classes) -> dict:
             "rappel par type": dict(zip(classes, recall_score(y, pred, average=None, labels=range(len(classes))).round(3)))}
 
 
-def main():
+NOM_SAUVEGARDE = "toles_reference.joblib"
+
+
+def chemins_projet():
     racine = Path(__file__).resolve().parent.parent.parent
-    sys.path.insert(0, str(racine / "outils"))
-    sys.path.insert(0, str(racine / "projet"))
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    for chemin in (racine / "outils", racine / "projet", Path(__file__).resolve().parent):
+        if str(chemin) not in sys.path:
+            sys.path.insert(0, str(chemin))
+    return racine
+
+
+def charger_jeu() -> dict:
+    """Découpage commun du projet : {partie: (noms, chemins, y, classes annotées)}."""
     import tp_utils as tp
     import config
     import exploration as ex
+    parties = tp.decoupage_neu(config.NEU_N_TEST_PAR_CLASSE, config.NEU_N_VAL_PAR_CLASSE, config.GRAINE)
+    return preparer(config.DONNEES / "NEU", parties, lambda n: tp._classe_neu(Path(n)), tp.NEU_CLASSES,
+                    ex.lire_xml, ex.lister_fichiers)
+
+
+# 1- Entraînement : choix du modèle sur la validation
+
+def commande_entrainer():
+    import tp_utils as tp
+    import config
     import joblib
 
-    parties = tp.decoupage_neu(config.NEU_N_TEST_PAR_CLASSE, config.NEU_N_VAL_PAR_CLASSE, config.GRAINE)
-    jeu = preparer(racine / "donnees" / "NEU", parties, lambda n: tp._classe_neu(Path(n)), tp.NEU_CLASSES,
-                   ex.lire_xml, ex.lister_fichiers)
+    jeu = charger_jeu()
     t0 = time.time()
     X = {p: descripteurs(jeu[p][1], config.CACHE / f"toles_descripteurs_{p}.npz") for p in ("train", "val")}
     print(f"descripteurs : {X['train'].shape[1]} par image ({time.time() - t0:.0f} s)")
@@ -130,10 +149,63 @@ def main():
     print("rappel par type :", {k: float(v) for k, v in b["rappel par type"].items()})
     print("matrice de confusion (lignes = vrai type, colonnes = prédit) :")
     print(pd.DataFrame(confusion_matrix(y_va, pred), index=tp.NEU_CLASSES, columns=tp.NEU_CLASSES).to_string())
-    config.MODELES.mkdir(parents=True, exist_ok=True)
+    sauvegardes = config.PROJET / "sauvegardes"
+    sauvegardes.mkdir(exist_ok=True)
     joblib.dump({"nom": meilleur, "modele": modeles[meilleur], "version_descripteurs": VERSION_DESCRIPTEURS},
-                config.MODELES / "toles_reference.joblib")
-    print(f"\nmodèle sauvegardé dans {config.MODELES}")
+                sauvegardes / NOM_SAUVEGARDE)
+    print(f"\nmodèle sauvegardé dans {sauvegardes / NOM_SAUVEGARDE}")
+
+
+# 2- Évaluation depuis la sauvegarde
+
+def evaluer_reference(jeu: dict, partie: str) -> dict:
+    """Mesures du modèle sauvegardé sur une partie (val ou test). Aucun réglage n'est fait ici."""
+    import config
+    import joblib
+    import tp_utils as tp
+    ref = joblib.load(config.PROJET / "sauvegardes" / NOM_SAUVEGARDE)
+    if ref["version_descripteurs"] != VERSION_DESCRIPTEURS:
+        raise SystemExit("Descripteurs modifiés depuis l'entraînement : relancer la commande entrainer.")
+    X = descripteurs(jeu[partie][1], config.CACHE / f"toles_descripteurs_{partie}.npz")
+    pred = ref["modele"].predict(X)
+    return {"méthode": f"référence sans DL ({ref['nom']})", **bilan(jeu[partie][2], pred, jeu[partie][3], tp.NEU_CLASSES),
+            "prédictions": pred}
+
+
+def commande_evaluer(partie: str):
+    chemins_projet()
+    import config
+    jeu = charger_jeu()
+    b = evaluer_reference(jeu, partie)
+    print(f"{b['méthode']}, {partie} ({len(jeu[partie][2])} images) : précision {b['précision']:.3f}, "
+          f"F1 macro {b['F1 macro']:.3f}, précision tolérante {b['précision tolérante']:.3f}")
+    print("rappel par type :", {k: float(v) for k, v in b["rappel par type"].items()})
+    ligne = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in b.items()
+             if k not in ("rappel par type", "prédictions")}
+    ligne.update({f"rappel {k}": float(v) for k, v in b["rappel par type"].items()})
+    resultats = config.PROJET / "resultats"
+    resultats.mkdir(exist_ok=True)
+    pd.DataFrame([ligne]).to_csv(resultats / f"classification_reference_{partie}.csv", index=False)
+
+
+# 3- Programme principal
+
+def main():
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sous = ap.add_subparsers(dest="commande", required=True)
+    sous.add_parser("entrainer")
+    v = sous.add_parser("evaluer")
+    v.add_argument("--partie", default="val", choices=("val", "test"))
+    v.add_argument("--confirmer-test", action="store_true")
+    args = ap.parse_args()
+    chemins_projet()
+    if args.commande == "entrainer":
+        commande_entrainer()
+    else:
+        import localisation_commun as lc
+        lc.verifier_partie(args.partie, args.confirmer_test)
+        commande_evaluer(args.partie)
 
 
 if __name__ == "__main__":

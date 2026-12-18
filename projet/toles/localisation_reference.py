@@ -61,9 +61,9 @@ def ajouter_type_svm(predictions: dict, verites_: dict) -> dict | None:
     import joblib
     import config
     import reference_classique as rc
-    chemin = config.MODELES / "toles_reference.joblib"
+    chemin = config.PROJET / "sauvegardes" / rc.NOM_SAUVEGARDE
     if not chemin.exists():
-        print("(référence de classification absente : lancer reference_classique.py pour la mesure « avec classe »)")
+        print("(référence de classification absente : lancer reference_classique.py entrainer pour la mesure « avec classe »)")
         return None
     ref = joblib.load(chemin)
     noms = list(verites_)
