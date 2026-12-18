@@ -9,7 +9,7 @@
 | Partie 1, tôles : classification deep learning (étape 3) | fait |
 | Partie 1, tôles : localisation (étape 4) | fait : référence sans DL et YOLO, sur la validation |
 | Partie 1, tôles : analyse des erreurs, robustesse | localisation : fait (par type, par taille, conditions dégradées) |
-| Partie 2, défauts rares | classification faite (validation) ; localisation : code prêt, entraînement GPU à lancer |
+| Partie 2, défauts rares | classification et localisation faites (validation) |
 | Partie 3, pompes : découpage et référence classique | fait, résultats provisoires |
 | Partie 3, pompes : modèle deep learning, détection précoce | fait (validation) : autoencodeur, seuils tirés des coûts, analyse série par série ; reste le test |
 | Hypothèses de coût et seuils | pompes : fait ; tôles : à faire (`config.py`, section `COUTS`) |
@@ -179,7 +179,29 @@ Moyenne ± écart-type sur 5 tirages (`resultats/rares_classification_val.csv`).
 
 ### Résultats de localisation
 
-À compléter après l'entraînement sur GPU (`resultats/rares_localisation_val.csv`).
+Validation, 43 défauts `crazing` annotés, moyenne ± écart-type sur 3 tirages des 15 images
+(`resultats/rares_localisation_val.csv`, détail par tirage dans `rares_localisation_tirages_val.csv`). Même
+variante (yolov8n 640 px), mêmes règles de mesure et même choix du seuil sur la validation qu'en partie 1.
+
+| Situation | AP@0.5 `crazing` | Rappel `crazing`, bon type exigé (IoU 0,5) | Rappel `crazing`, position seule (IoU 0,3) | F1 global |
+| --- | --- | --- | --- | --- |
+| complet (modèle de la partie 1) | 0,591 | 0,395 | 0,488 | 0,766 |
+| réduit (15 images) | 0,318 ± 0,043 | 0,194 ± 0,136 | 0,333 ± 0,317 | 0,747 ± 0,037 |
+| réduit + suréchantillonnage (×8) | 0,301 ± 0,084 | 0,186 ± 0,081 | 0,333 ± 0,094 | 0,761 ± 0,014 |
+
+Lecture :
+
+- Avec 15 images, YOLO perd environ la moitié de son AP sur `crazing` (0,59 → 0,32) et la moitié de son rappel
+  quand le type doit être juste (0,40 → 0,19). Les autres types ne bougent presque pas (F1 global 0,77 → 0,75).
+- Le suréchantillonnage ne récupère rien (AP 0,30, part récupérée nulle) : recopier les mêmes 15 images n'apporte
+  pas d'information nouvelle au détecteur, contrairement à l'augmentation pour le SVM en classification.
+- Le rappel « position seule » varie énormément d'un tirage à l'autre (0,12 à 0,70) : les boîtes de `crazing`
+  sont grandes et diffuses, et le seuil change avec chaque modèle. L'AP, qui ne dépend pas du seuil, est la mesure
+  à retenir ici.
+- Seuils et meilleures époques sont choisis sur la même validation : chiffres un peu optimistes.
+
+Entraînements faits sur GPU Tesla T4 (notebook Kaggle, PyTorch 2.11 CUDA, environ 12,5 min par tirage) ;
+évaluation depuis les poids versionnés dans `projet/sauvegardes/rares/`, 36 s sur CPU.
 
 ## Résultats — partie 3, pompes (provisoires)
 
@@ -271,8 +293,7 @@ Lecture :
 ## Reste à faire, par ordre de priorité
 
 1. ~~Localisation~~ : fait (reste le seuil tiré des coûts, automatique une fois `COUTS` rempli).
-2. **Défauts rares** (partie 2) : classification faite ; entraîner puis évaluer
-   `rares_localisation.py` (GPU), et reporter les résultats ci-dessus.
+2. ~~Défauts rares~~ (partie 2) : classification et localisation faites sur la validation ; reste le test.
 3. **Hypothèses de coût** : pompes fixées ; reste `COUTS["toles"]` dans `config.py`.
 4. ~~Pompes~~ : fait sur la validation, coûts des pompes fixés ; reste l'évaluation sur le test, à la fin.
 5. **Pipeline** `projet/main.py` : créé, partie 3 branchée ; ajouter les parties 1 et 2 dans `ETAPES` (moins de 15 min au total).

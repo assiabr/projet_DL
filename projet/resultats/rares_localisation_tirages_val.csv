@@ -1,0 +1,8 @@
+situation,tirage,seuil,rappel du type rare,"rappel du type rare, bon type exigé (IoU 0,5)",AP@0.5 du type rare,F1 global,rappel global,précision globale
+complet,,0.3,0.4884,0.3953,0.591,0.7657,0.7643,0.7672
+réduit,0.0,0.3,0.6977,0.3488,0.366,0.789,0.8175,0.7624
+réduit,1.0,0.3,0.186,0.1395,0.301,0.7183,0.6882,0.751
+réduit,2.0,0.35,0.1163,0.093,0.286,0.7323,0.7072,0.7592
+réduit + suréchantillonnage,0.0,0.4,0.2791,0.1395,0.276,0.7764,0.7262,0.8341
+réduit + suréchantillonnage,1.0,0.4,0.2791,0.1395,0.233,0.7575,0.7186,0.8008
+réduit + suréchantillonnage,2.0,0.25,0.4419,0.2791,0.395,0.7481,0.7567,0.7398
