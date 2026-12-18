@@ -31,6 +31,7 @@ import config
 import skab_reference as ref
 import tp_utils as tp
 
+COUTS = config.COUTS["pompes"]
 RESULTATS = config.PROJET / "resultats"
 POIDS = config.PROJET / "sauvegardes" / "pompes_autoencodeur.pt"
 REGLAGES = config.PROJET / "sauvegardes" / "pompes_autoencodeur.json"
@@ -167,13 +168,7 @@ def score(modele, x, taille, poids):
     return pd.Series(s).rolling(ref.LISSAGE, min_periods=1).mean().values
 
 
-def couts_pompes():
-    """Les coûts de config.py, ou None s'ils ne sont pas encore tous remplis."""
-    c = config.COUTS["pompes"]
-    return c if all(v is not None for v in c.values()) else None
-
-
-def analyser_serie(s, df, seuil, couts):
+def analyser_serie(s, df, seuil, couts=COUTS):
     """Détection, délai, fausses alertes (avant la panne) et coût sur une série.
     Les alertes après la fin de la panne ne sont pas comptées."""
     debut, fin = debut_fin(df)
@@ -183,44 +178,54 @@ def analyser_serie(s, df, seuil, couts):
     for t in np.flatnonzero(alerte[:debut]):
         if t - derniere >= ECART_INTERVENTIONS:
             fausses, derniere = fausses + 1, t
-    r = {"détecté": len(pendant) > 0, "délai (s)": int(pendant[0]) if len(pendant) else None,
-         "fausses alertes": fausses}
-    if couts:
-        if r["détecté"]:
-            cout_panne = r["délai (s)"] / 3600 * couts["retard_par_heure"]
-        else:
-            cout_panne = couts["panne_non_detectee"]
-        r["coût (€)"] = round(fausses * couts["fausse_alerte"] + cout_panne)
-    return r
+    if len(pendant):
+        delai = int(pendant[0])
+        cout_panne = delai / 3600 * couts["retard_par_heure"]
+    else:
+        delai = None
+        cout_panne = couts["panne_non_detectee"]
+    return {"détecté": delai is not None, "délai (s)": delai, "fausses alertes": fausses,
+            "coût (€)": round(fausses * couts["fausse_alerte"] + cout_panne)}
 
 
-def choisir_seuil(scores_val, val, couts):
-    """Seuil choisi sur la validation : celui qui coûte le moins si COUTS est rempli, sinon le quantile 99 %
-    des scores normaux de validation (provisoire). Pas l'entraînement : les séries de février sont bien plus
-    bruitées que celles du 9 mars, le seuil serait trop haut."""
-    if not couts:
-        normaux = np.concatenate([s[:debut_fin(df)[0]] for s, (_, _, df) in zip(scores_val, val)])
-        return float(np.quantile(normaux, 0.99))
+def choisir_seuil(scores_val, val, couts=COUTS):
+    """Seuil qui coûte le moins sur la validation, parmi 201 quantiles des scores de validation.
+    Pas sur l'entraînement : les séries de février sont bien plus bruitées que celles du 9 mars (validation)."""
     candidats = np.quantile(np.concatenate(scores_val), np.linspace(0, 1, 201))
     totaux = [sum(analyser_serie(s, df, seuil, couts)["coût (€)"] for s, (_, _, df) in zip(scores_val, val))
               for seuil in candidats]
     return float(candidats[int(np.argmin(totaux))])
 
 
+def resumer(nom, scores, ensemble, seuil, couts=COUTS):
+    """Pour un détecteur : une ligne de comparaison et le détail série par série."""
+    res = [analyser_serie(sc, df, seuil, couts) for sc, (_, _, df) in zip(scores, ensemble)]
+    y = np.concatenate([df["anomaly"].values for _, _, df in ensemble])
+    delais = [r["délai (s)"] for r in res if r["détecté"]]
+    ligne = {
+        "détecteur": nom,
+        "seuil": round(seuil, 4),
+        "AP": round(average_precision_score(y, np.concatenate(scores)), 3),
+        "épisodes détectés": f"{len(delais)}/{len(ensemble)}",
+        "délai médian (s)": np.median(delais) if delais else None,
+        "fausses alertes": sum(r["fausses alertes"] for r in res),
+        "coût total (€)": sum(r["coût (€)"] for r in res),
+    }
+    detail = [{"détecteur": nom, "série": serie, **r} for r, (_, serie, _) in zip(res, ensemble)]
+    return ligne, detail
+
+
 def sensibilite(scores_val, val):
-    """Refait le choix du seuil avec une fausse alerte 5 fois moins chère, puis 5 fois plus chère, pour voir si
-    la conclusion (quel détecteur choisir) dépend des valeurs exactes des coûts."""
+    """Refait le choix du seuil avec une fausse alerte 5 fois moins chère, puis 5 fois plus chère : le meilleur
+    détecteur change-t-il ?"""
     lignes = []
     for facteur in (0.2, 1, 5):
-        couts = dict(config.COUTS["pompes"], fausse_alerte=config.COUTS["pompes"]["fausse_alerte"] * facteur)
+        couts = dict(COUTS, fausse_alerte=COUTS["fausse_alerte"] * facteur)
         for m in ("Autoencodeur", "Isolation Forest"):
-            seuil = choisir_seuil(scores_val[m], val, couts)
-            res = [analyser_serie(s, df, seuil, couts) for s, (_, _, df) in zip(scores_val[m], val)]
-            lignes.append({"fausse alerte (€)": couts["fausse_alerte"], "détecteur": m,
-                           "épisodes détectés": f"{sum(r['détecté'] for r in res)}/{len(val)}",
-                           "fausses alertes": sum(r["fausses alertes"] for r in res),
-                           "coût total (€)": round(sum(r["coût (€)"] for r in res))})
-    return pd.DataFrame(lignes)
+            ligne, _ = resumer(m, scores_val[m], val, choisir_seuil(scores_val[m], val, couts), couts)
+            lignes.append({"fausse alerte (€)": couts["fausse_alerte"], **ligne})
+    return pd.DataFrame(lignes)[["fausse alerte (€)", "détecteur", "épisodes détectés", "fausses alertes",
+                                 "coût total (€)"]]
 
 
 def commande_entrainer():
@@ -272,6 +277,18 @@ def charger():
     return modele.eval(), variante["fenetre"], stats, np.array(r["poids_capteurs"])
 
 
+def scores_detecteurs(ensemble, autoencodeur, reference):
+    """{détecteur: [score de chaque série]} : l'autoencodeur et les trois détecteurs de la référence."""
+    modele, taille, stats, poids = autoencodeur
+    resultat = {"Autoencodeur": []}
+    for _, _, df in ensemble:
+        x = df[ref.CAPTEURS].values
+        resultat["Autoencodeur"].append(score(modele, preparer(x, stats), taille, poids))
+        for m, s in reference.scores(x).items():
+            resultat.setdefault(m, []).append(s)
+    return resultat
+
+
 def commande_evaluer(partie, confirmer_test):
     if partie == "test" and not confirmer_test:
         raise SystemExit("Le test ne s'évalue qu'une seule fois, réglages gelés. "
@@ -279,56 +296,29 @@ def commande_evaluer(partie, confirmer_test):
     skab = tp.charger_skab()
     train, val, test = ref.decouper(skab)
     reference = ref.Reference(ref.blocs_normaux_train(train, skab["anomaly-free"]))
-    modele, taille, stats, poids = charger()
-
-    def tous_les_scores(ensemble):
-        """{détecteur: [score de chaque série]} : l'autoencodeur et les trois détecteurs de la référence."""
-        resultat = {"Autoencodeur": []}
-        for _, _, df in ensemble:
-            x = df[ref.CAPTEURS].values
-            resultat["Autoencodeur"].append(score(modele, preparer(x, stats), taille, poids))
-            for m, s in reference.scores(x).items():
-                resultat.setdefault(m, []).append(s)
-        return resultat
+    autoencodeur = charger()
 
     # Seuils choisis sur la validation, puis appliqués tels quels à la partie mesurée.
-    scores_val = tous_les_scores(val)
-    couts = couts_pompes()
-    seuils = {m: choisir_seuil(scores_val[m], val, couts) for m in scores_val}
+    scores_val = scores_detecteurs(val, autoencodeur, reference)
+    seuils = {m: choisir_seuil(scores_val[m], val) for m in scores_val}
     ensemble = val if partie == "val" else test
-    scores = scores_val if partie == "val" else tous_les_scores(test)
+    scores = scores_val if partie == "val" else scores_detecteurs(test, autoencodeur, reference)
 
-    if not couts:
-        print("COUTS['pompes'] n'est pas rempli dans config.py : seuils provisoires.\n")
-    lignes, par_serie = [], []
+    lignes, details = [], []
     for m in scores:
-        resultats = [analyser_serie(s, df, seuils[m], couts) for s, (_, _, df) in zip(scores[m], ensemble)]
-        for r, (_, nom, _) in zip(resultats, ensemble):
-            par_serie.append({"détecteur": m, "série": nom, **r})
-        y = np.concatenate([df["anomaly"].values for _, _, df in ensemble])
-        delais = [r["délai (s)"] for r in resultats if r["détecté"]]
-        ligne = {
-            "détecteur": m,
-            "seuil": round(seuils[m], 4),
-            "AP": round(average_precision_score(y, np.concatenate(scores[m])), 3),
-            "épisodes détectés": f"{len(delais)}/{len(ensemble)}",
-            "délai médian (s)": np.median(delais) if delais else None,
-            "séries avec fausse alerte": f"{sum(r['fausses alertes'] > 0 for r in resultats)}/{len(ensemble)}",
-        }
-        if couts:
-            ligne["coût total (€)"] = round(sum(r["coût (€)"] for r in resultats))
+        ligne, detail = resumer(m, scores[m], ensemble, seuils[m])
         lignes.append(ligne)
-
-    comparaison, par_serie = pd.DataFrame(lignes), pd.DataFrame(par_serie)
+        details += detail
+    comparaison, par_serie = pd.DataFrame(lignes), pd.DataFrame(details)
     print(comparaison.to_string(index=False))
     print("\nSérie par série :\n" + par_serie.to_string(index=False))
     comparaison.to_csv(RESULTATS / f"pompes_comparaison_{partie}.csv", index=False)
     par_serie.to_csv(RESULTATS / f"pompes_par_serie_{partie}.csv", index=False)
     figure(scores, ensemble, seuils, RESULTATS / f"pompes_scores_{partie}.png")
 
-    if couts and partie == "val":
+    if partie == "val":
         table = sensibilite(scores_val, val)
-        print("\nSensibilité au coût d'une fausse alerte (validation) :\n" + table.to_string(index=False))
+        print("\nSensibilité au coût d'une fausse alerte :\n" + table.to_string(index=False))
         table.to_csv(RESULTATS / "pompes_sensibilite_couts_val.csv", index=False)
 
 
