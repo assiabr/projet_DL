@@ -1,0 +1,29 @@
+détecteur,série,détecté,délai (s),fausses alertes
+Autoencodeur,valve1/6,False,,0
+Autoencodeur,valve1/7,True,69.0,0
+Autoencodeur,valve1/8,False,,0
+Autoencodeur,valve1/9,True,65.0,0
+Autoencodeur,valve1/10,True,139.0,0
+Autoencodeur,valve1/11,True,69.0,1
+Autoencodeur,valve1/12,True,11.0,1
+z max (capteur le plus écarté),valve1/6,False,,0
+z max (capteur le plus écarté),valve1/7,False,,0
+z max (capteur le plus écarté),valve1/8,False,,0
+z max (capteur le plus écarté),valve1/9,False,,0
+z max (capteur le plus écarté),valve1/10,False,,0
+z max (capteur le plus écarté),valve1/11,False,,0
+z max (capteur le plus écarté),valve1/12,False,,1
+PCA (erreur de reconstruction),valve1/6,False,,0
+PCA (erreur de reconstruction),valve1/7,False,,0
+PCA (erreur de reconstruction),valve1/8,False,,0
+PCA (erreur de reconstruction),valve1/9,False,,0
+PCA (erreur de reconstruction),valve1/10,True,46.0,0
+PCA (erreur de reconstruction),valve1/11,False,,1
+PCA (erreur de reconstruction),valve1/12,True,0.0,1
+Isolation Forest,valve1/6,True,81.0,1
+Isolation Forest,valve1/7,True,56.0,1
+Isolation Forest,valve1/8,True,11.0,0
+Isolation Forest,valve1/9,True,47.0,1
+Isolation Forest,valve1/10,True,62.0,0
+Isolation Forest,valve1/11,True,61.0,1
+Isolation Forest,valve1/12,True,2.0,0

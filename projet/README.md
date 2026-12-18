@@ -28,6 +28,7 @@ projet/
     rares_localisation.py       partie 2, localisation : YOLO réduit et suréchantillonné
   pompes/
     skab_reference.py           découpage temporel et détecteurs classiques
+    skab_autoencodeur.py        autoencodeur, seuils (coûts), comparaison série par série avec la référence
   sauvegardes/                  poids et réglages retenus, versionnés (le pipeline repart d'ici)
   resultats/                    tableaux et figures produits par les scripts, versionnés
   modeles/ cache/ sorties/      générés, non versionnés
@@ -45,6 +46,8 @@ Les scripts sont à lancer dans cet ordre. Durées mesurées sur un portable, CP
 | `uv run python projet/toles/reference_classique.py` | ~1 min | `modeles/toles_reference.joblib` |
 | `uv run python projet/toles/deep_classification.py` | ~10 min | `modeles/toles_resnet18_finetune.pt` |
 | `uv run python projet/pompes/skab_reference.py` | ~1 min | tableau de validation SKAB |
+| `uv run python projet/pompes/skab_autoencodeur.py entrainer` | ~3 min (CPU, 3 variantes x 3 graines) | `sauvegardes/pompes_autoencodeur.pt`, `resultats/pompes_autoencodeur_variantes_val.csv` |
+| `uv run python projet/pompes/skab_autoencodeur.py evaluer` | ~10 s (CPU) | `resultats/pompes_comparaison_val.csv`, `pompes_par_serie_val.csv`, `pompes_scores_val.png` |
 | `uv run python projet/toles/localisation_reference.py` | ~15 s | `sauvegardes/localisation_reference.json`, réglages essayés |
 | `python projet/toles/localisation_yolo.py entrainer` (GPU, voir plus bas) | ~25 min sur GPU (3 variantes) | `sauvegardes/localisation_yolo.pt` |
 | `uv run python projet/toles/localisation_yolo.py evaluer` | ~15 s (CPU) | comparaison sur la validation dans `resultats/` |

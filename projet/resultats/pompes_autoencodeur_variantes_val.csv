@@ -1,0 +1,10 @@
+variante,graine,AP val
+conv_64_brut,0,0.368
+conv_64_brut,1,0.32
+conv_64_brut,2,0.374
+conv_64,0,0.772
+conv_64,1,0.712
+conv_64,2,0.806
+dense_16,0,0.747
+dense_16,1,0.804
+dense_16,2,0.781

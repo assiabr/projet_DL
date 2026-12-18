@@ -11,7 +11,7 @@
 | Partie 1, tôles : analyse des erreurs, robustesse | localisation : fait (par type, par taille, conditions dégradées) |
 | Partie 2, défauts rares | classification faite (validation) ; localisation : code prêt, entraînement GPU à lancer |
 | Partie 3, pompes : découpage et référence classique | fait, résultats provisoires |
-| Partie 3, pompes : modèle deep learning, détection précoce | à faire |
+| Partie 3, pompes : modèle deep learning, détection précoce | fait (validation) : autoencodeur, analyse série par série ; seuil tiré des coûts automatique dès que `COUTS` est rempli |
 | Hypothèses de coût et seuils | à faire (`config.py`, section `COUTS`) |
 | Pipeline à commande unique, README racine, rapport | à faire |
 
@@ -201,6 +201,55 @@ Points de vigilance :
   Cause non identifiée.
 - Recentrer chaque série sur ses premières secondes dégrade tous les détecteurs : option écartée.
 
+### Autoencodeur (`projet/pompes/skab_autoencodeur.py`, 18/12)
+
+Mêmes séries, mêmes mesures normales d'entraînement et même lissage que la référence. Score causal : erreur de
+reconstruction de la fenêtre qui se termine à l'instant t.
+
+Choix de la variante (validation, AP moyenne sur 3 graines ; `resultats/pompes_autoencodeur_variantes_val.csv`) :
+
+| Variante | AP val (moyenne ± écart-type) |
+| --- | --- |
+| convolutif (TD 3), fenêtre 64 s, sans corrections | 0,354 ± 0,030 |
+| convolutif (TD 3), fenêtre 64 s | 0,763 ± 0,048 |
+| **dense, fenêtre 16 s, code de 4 nombres (retenu)** | **0,777 ± 0,029** |
+
+Sans corrections, l'autoencodeur ne fait pas mieux que le hasard (0,35, soit la part d'anomalies) : il reconstruit
+les anomalies aussi bien que le normal. Deux corrections le rendent utile :
+
+- **recentrage** de chaque série sur ses 60 premières secondes (calibration au démarrage). Une anomalie ne décale
+  les capteurs que de 0,1 à 0,2 écart-type global, alors que l'écart entre journées va jusqu'à 2 : sans
+  recentrage, le changement de journée masque la panne. Hypothèse de déploiement : la première minute après le
+  démarrage est normale (l'anomalie la plus précoce d'entraînement commence à 104 s) ;
+- **pondération** de l'erreur de chaque capteur par l'inverse de son erreur normale d'entraînement : sinon la
+  pression et le courant, bruités, dominent le score.
+
+Comparaison sur la validation (`resultats/pompes_comparaison_val.csv`), mêmes règles pour les quatre détecteurs :
+épisode détecté si une alerte sonne pendant l'anomalie ; fausse alerte = intervention inutile avant l'anomalie
+(une alerte qui dure ne relance pas d'intervention avant 5 min). Seuil provisoire tant que `COUTS` est vide :
+quantile 99 % des scores normaux de **validation**. Le quantile des scores d'entraînement ne convient pas : les
+séries de février sont 2 à 4 fois plus bruitées que celles du 9 mars (toute la validation), et le seuil de
+l'autoencodeur n'était alors jamais atteint.
+
+| Détecteur | AP | Épisodes détectés | Délai médian | Délai max | Séries avec fausse alerte |
+| --- | --- | --- | --- | --- | --- |
+| Autoencodeur (dense, 16 s) | 0,747 | 5/7 | 69 s | 139 s | 2/7 |
+| Écart maximal par capteur | 0,434 | 0/7 | – | – | 1/7 |
+| PCA, erreur de reconstruction | 0,421 | 2/7 | 23 s | 46 s | 2/7 |
+| Isolation Forest | 0,857 | 7/7 | 56 s | 81 s | 4/7 |
+
+(Le modèle sauvegardé est la graine 0 de la variante retenue : AP 0,747. Les chiffres de la référence diffèrent du
+tableau du 9/12 parce que le seuil et la règle de détection ont changé : seule une alerte pendant l'anomalie
+compte comme détection.)
+
+Lecture :
+
+- **L'autoencodeur ne bat pas l'Isolation Forest** sur SKAB : AP plus basse, deux épisodes manqués (`valve1/6`,
+  `valve1/8`), délais plus longs. Il fait en revanche bien mieux que les deux autres détecteurs classiques.
+- Série par série et figure `resultats/pompes_scores_val.png` : `pompes_par_serie_val.csv`.
+- La validation ne contient que des pannes `valve1` du 9 mars ; le test contient des pannes `valve2`. Seul le
+  test dira si l'un ou l'autre détecteur se généralise à un autre type de panne.
+
 ## Pour reprendre le travail
 
 - NEU-DET : utiliser l'archive Kaggle `rdsunday/neu-urface-defect-database` (dossiers `IMAGES/` et
@@ -223,6 +272,6 @@ Points de vigilance :
 2. **Défauts rares** (partie 2) : classification faite ; entraîner puis évaluer
    `rares_localisation.py` (GPU), et reporter les résultats ci-dessus.
 3. **Hypothèses de coût** : remplir `COUTS` dans `config.py` avec une justification pour chacune.
-4. **Pompes** : autoencodeur sur fenêtres glissantes, délai de détection, seuil tiré des coûts.
+4. ~~Pompes~~ : autoencodeur fait (validation) ; seuil tiré des coûts automatique une fois `COUTS` rempli.
 5. **Pipeline** `projet/main.py` à commande unique, moins de 15 min depuis les poids sauvegardés.
 6. **Rapport** (10 pages) et README racine.

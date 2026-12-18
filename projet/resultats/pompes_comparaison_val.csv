@@ -1,0 +1,5 @@
+détecteur,seuil,AP,épisodes détectés,délai médian (s),séries avec fausse alerte
+Autoencodeur,0.843,0.747,5/7,69.0,2/7
+z max (capteur le plus écarté),3.2281,0.434,0/7,,1/7
+PCA (erreur de reconstruction),0.1273,0.421,2/7,23.0,2/7
+Isolation Forest,0.5913,0.857,7/7,56.0,4/7
