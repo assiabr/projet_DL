@@ -20,7 +20,9 @@ NEU_N_TEST_PAR_CLASSE = 100
 NEU_N_VAL_PAR_CLASSE = 20
 
 # Défauts rares (partie 2) : à choisir ensemble, avec une justification pour le rapport.
-DEFAUT_RARE = None            # ex. "crazing" (à décider)
+# crazing : c'est une fissuration (défaut grave à laisser passer), c'est déjà le point faible de YOLO, et il
+# n'apparaît jamais comme défaut secondaire dans les images des autres types, donc la réduction est propre.
+DEFAUT_RARE = "crazing"
 N_IMAGES_RARE = 15            # le sujet dit « environ 15 »
 
 # Hypothèses de coût, à fixer par le groupe avec une justification (source ou raisonnement).

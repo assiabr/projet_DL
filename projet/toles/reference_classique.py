@@ -27,9 +27,10 @@ from sklearn.svm import SVC
 VERSION_DESCRIPTEURS = "lbp8+lbp16+hog25+stats-v1"   # à changer si on modifie extraire() : invalide le cache
 
 
-def extraire(chemin: Path) -> np.ndarray:
-    """Vecteur de descripteurs d'une image (niveaux de gris, 200x200)."""
-    g = np.asarray(Image.open(chemin).convert("L"), dtype=np.uint8)
+def extraire(chemin) -> np.ndarray:
+    """Vecteur de descripteurs d'une image (niveaux de gris, 200x200). Accepte un chemin ou une image PIL."""
+    image = chemin if isinstance(chemin, Image.Image) else Image.open(chemin)
+    g = np.asarray(image.convert("L"), dtype=np.uint8)
     morceaux = []
     for p, r in ((8, 1), (16, 2)):                       # texture locale, invariante à l'éclairage
         lbp = local_binary_pattern(g, p, r, method="uniform")
