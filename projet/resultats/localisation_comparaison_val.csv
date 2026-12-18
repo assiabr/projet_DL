@@ -2,6 +2,6 @@ mesure,méthode,vrais positifs,fausses alertes,oublis,précision,rappel,F1,rappe
 "sans classe, IoU 0,3",référence sans DL (écart au fond),100,75,163,0.571,0.38,0.457,0.683
 "sans classe, IoU 0,5",référence sans DL (écart au fond),51,124,212,0.291,0.194,0.233,0.408
 "avec classe, IoU 0,5",référence sans DL (écart au fond),50,125,213,0.286,0.19,0.228,0.4
-"sans classe, IoU 0,3","YOLO yolov8n_640, seuil 0.3",201,61,62,0.767,0.764,0.766,0.95
-"sans classe, IoU 0,5","YOLO yolov8n_640, seuil 0.3",187,75,76,0.714,0.711,0.712,0.9
-"avec classe, IoU 0,5","YOLO yolov8n_640, seuil 0.3",186,76,77,0.71,0.707,0.709,0.9
+"sans classe, IoU 0,3","YOLO yolov8n_640, seuil 0.1",248,351,15,0.414,0.943,0.575,1.0
+"sans classe, IoU 0,5","YOLO yolov8n_640, seuil 0.1",233,366,30,0.389,0.886,0.541,0.992
+"avec classe, IoU 0,5","YOLO yolov8n_640, seuil 0.1",232,367,31,0.387,0.882,0.538,0.992

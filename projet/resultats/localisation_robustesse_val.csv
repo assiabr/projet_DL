@@ -1,15 +1,15 @@
 perturbation,méthode,précision,rappel,F1,rappel par image
 aucune,référence sans DL,0.571,0.38,0.457,0.683
-aucune,YOLO yolov8n_640,0.767,0.764,0.766,0.95
+aucune,YOLO yolov8n_640,0.414,0.943,0.575,1.0
 flou léger (sigma 1),référence sans DL,0.584,0.198,0.295,0.408
-flou léger (sigma 1),YOLO yolov8n_640,0.705,0.517,0.596,0.758
+flou léger (sigma 1),YOLO yolov8n_640,0.52,0.639,0.573,0.817
 flou fort (sigma 2),référence sans DL,0.621,0.156,0.249,0.333
-flou fort (sigma 2),YOLO yolov8n_640,0.696,0.426,0.528,0.683
+flou fort (sigma 2),YOLO yolov8n_640,0.476,0.525,0.499,0.767
 bruit léger (écart-type 8),référence sans DL,0.462,0.35,0.398,0.65
-bruit léger (écart-type 8),YOLO yolov8n_640,0.723,0.456,0.559,0.667
+bruit léger (écart-type 8),YOLO yolov8n_640,0.39,0.65,0.488,0.833
 bruit fort (écart-type 20),référence sans DL,0.432,0.266,0.329,0.5
-bruit fort (écart-type 20),YOLO yolov8n_640,0.672,0.171,0.273,0.217
+bruit fort (écart-type 20),YOLO yolov8n_640,0.342,0.361,0.351,0.467
 "sous-exposition (x 0,6)",référence sans DL,0.571,0.38,0.457,0.683
-"sous-exposition (x 0,6)",YOLO yolov8n_640,0.772,0.745,0.758,0.95
+"sous-exposition (x 0,6)",YOLO yolov8n_640,0.444,0.928,0.6,1.0
 "surexposition (x 1,4)",référence sans DL,0.603,0.357,0.449,0.675
-"surexposition (x 1,4)",YOLO yolov8n_640,0.788,0.764,0.776,0.942
+"surexposition (x 1,4)",YOLO yolov8n_640,0.418,0.939,0.578,1.0

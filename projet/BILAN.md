@@ -12,7 +12,7 @@
 | Partie 2, défauts rares | classification et localisation faites (validation) |
 | Partie 3, pompes : découpage et référence classique | fait, résultats provisoires |
 | Partie 3, pompes : modèle deep learning, détection précoce | fait (validation) : autoencodeur, seuils tirés des coûts, analyse série par série ; reste le test |
-| Hypothèses de coût et seuils | fixées le 18/12 (`config.py`) ; seuils des tôles et de la partie 2 à recalculer (`evaluer`) |
+| Hypothèses de coût et seuils | fixées le 18/12 (`config.py`) ; seuils des tôles et de la partie 2 recalculés (0,30 → 0,10) |
 | Pipeline à commande unique, README racine, rapport | `main.py` : localisation (partie 1), partie 2 et partie 3 branchées, 80 s sur CPU ; reste la classification de la partie 1 ; README racine et rapport à faire |
 
 Tous les chiffres ci-dessous sont sur la **validation**. Le test n'a été utilisé par aucun script.
@@ -81,21 +81,27 @@ avant les mesures, comme à l'étape 11 du TD 2) ; 0,5 est aussi rapporté. Tabl
 | Méthode | Précision | Rappel | F1 | Tôles où un défaut est trouvé |
 | --- | --- | --- | --- | --- |
 | Référence sans DL : écart au fond local (flou 25, seuil 2 écarts-types, fermeture 9, aire 800 px) | 0,571 | 0,380 | 0,457 | 68 % |
-| YOLOv8n 640 px, seuil de confiance 0,30 | 0,767 | 0,764 | 0,766 | 95 % |
+| YOLOv8n 640 px, seuil de confiance 0,10 (tiré des coûts) | 0,414 | 0,943 | 0,575 | 100 % |
 
-À IoU 0,5 : F1 0,233 pour la référence, 0,712 pour YOLO. Avec le type exigé (IoU 0,5) : 0,228 (type donné par
-le SVM de la classification) contre 0,709. mAP@0.5 de YOLO : 0,808 (mAP@0.5:0.95 : 0,482).
+À IoU 0,5 : rappel 0,194 pour la référence, 0,886 pour YOLO. Avec le type exigé (IoU 0,5) : rappel 0,190 (type
+donné par le SVM de la classification) contre 0,882. mAP@0.5 de YOLO : 0,808 (mAP@0.5:0.95 : 0,482), indépendant du
+seuil.
+
+Effet du seuil (`resultats/localisation_yolo_seuils_val.csv`) : au meilleur F1 (0,30), YOLO a 61 fausses alertes et
+62 défauts ratés (précision 0,77, rappel 0,76, coût 65 050 €) ; au seuil tiré des coûts (0,10), 351 fausses alertes
+et 15 défauts ratés (précision 0,41, rappel 0,94, coût 32 550 €). Avec un défaut manqué à 1 000 € et une fausse
+alerte à 50 €, il vaut mieux faire revérifier environ 3 zones par tôle que laisser passer un défaut.
 
 Rappel par type (IoU 0,3) et AP@0.5 de YOLO par type :
 
 | | crazing | inclusion | patches | pitted_surface | rolled-in_scale | scratches |
 | --- | --- | --- | --- | --- | --- | --- |
 | Rappel, référence | 0,33 | 0,31 | 0,30 | 0,60 | 0,57 | 0,31 |
-| Rappel, YOLO | 0,49 | 0,79 | 0,96 | 0,92 | 0,55 | 0,95 |
+| Rappel, YOLO (seuil 0,10) | 0,93 | 0,94 | 0,98 | 0,92 | 0,91 | 0,97 |
 | AP@0.5, YOLO | 0,59 | 0,89 | 0,94 | 0,83 | 0,68 | 0,93 |
 
-Rappel par taille de défaut (part de l'image) : petits (< 2 %, 22 boîtes) 0 % pour la référence, 73 % pour YOLO ;
-moyens (2 à 10 %, 98 boîtes) 29 % contre 79 % ; grands (> 10 %, 143 boîtes) 50 % contre 76 %.
+Rappel par taille de défaut (part de l'image) : petits (< 2 %, 22 boîtes) 0 % pour la référence, 86 % pour YOLO ;
+moyens (2 à 10 %, 98 boîtes) 29 % contre 92 % ; grands (> 10 %, 143 boîtes) 50 % contre 97 %.
 
 Choix faits sur la validation :
 
@@ -104,36 +110,40 @@ Choix faits sur la validation :
 - YOLO : trois variantes ré-entraînées (100 époques au plus, arrêt si pas de progrès pendant 25, graine 0) ;
   mAP@0.5 val : yolov8n 320 px 0,787, **yolov8n 640 px 0,808**, yolov8s 640 px 0,758. Le plus gros modèle fait
   moins bien : avec 1 080 images d'entraînement, il sur-apprend. Écart n 320 / n 640 faible sur 120 images.
-- Seuil de confiance 0,30 : meilleur F1 sur la validation, **provisoire** tant que `COUTS` n'est pas rempli
-  (`choisir_seuil()` minimise alors coût des oublis + coût des fausses alertes).
+- Seuil de confiance 0,10 : celui qui minimise, sur la validation, 1 000 € × défauts ratés + 50 € × fausses
+  alertes (`config.COUTS`, comptés par défaut et non par tôle). Avant que les coûts soient fixés, le seuil était
+  celui du meilleur F1 (0,30).
 - La meilleure époque, la variante et le seuil sont tous choisis sur la même validation (120 images) : les
   chiffres ci-dessus sont un peu optimistes, seul le test dira la vraie valeur.
 
 Lecture :
 
-- YOLO double le rappel de la référence avec une meilleure précision, et sait nommer le défaut.
-- Points faibles de YOLO : `crazing` (rappel 0,49) et `rolled-in_scale` (0,55), des textures diffuses dont les
-  contours sont ambigus, y compris dans les annotations (voir `resultats/localisation_exemples_val.png`).
+- YOLO trouve 94 % des défauts contre 38 % pour la référence, au moins un défaut sur chaque tôle, et sait nommer
+  le défaut. Le prix est la précision : 0,41, soit environ 3 fausses alertes par tôle de validation.
+- Points faibles de YOLO, visibles dans l'AP (qui ne dépend pas du seuil) : `crazing` (0,59) et
+  `rolled-in_scale` (0,68), des textures diffuses dont les contours sont ambigus, y compris dans les annotations
+  (voir `resultats/localisation_exemples_val.png`). Au seuil 0,30, leur rappel n'était que de 0,49 et 0,55.
 - La référence ne trouve aucun petit défaut : l'aire minimale qui limite ses fausses alertes les élimine.
 
 Robustesse (validation dégradée, réglages et seuil gelés, `resultats/localisation_robustesse_val.csv`) :
 
 | Condition | Rappel, référence | Rappel, YOLO |
 | --- | --- | --- |
-| aucune | 0,38 | 0,76 |
-| flou sigma 1 / 2 | 0,20 / 0,16 | 0,52 / 0,43 |
-| bruit écart-type 8 / 20 | 0,35 / 0,27 | 0,46 / **0,17** |
-| sous-exposition x 0,6 / surexposition x 1,4 | 0,38 / 0,36 | 0,75 / 0,76 |
+| aucune | 0,38 | 0,94 |
+| flou sigma 1 / 2 | 0,20 / 0,16 | 0,64 / 0,53 |
+| bruit écart-type 8 / 20 | 0,35 / 0,27 | 0,65 / **0,36** |
+| sous-exposition x 0,6 / surexposition x 1,4 | 0,38 / 0,36 | 0,93 / 0,94 |
 
-YOLO supporte bien les variations d'éclairage mais pas le flou ni surtout le bruit : avec un bruit fort, il fait
-moins bien que la référence. Conditions de déploiement à écrire dans la recommandation (mise au point et bruit de
+YOLO supporte bien les variations d'éclairage mais pas le flou ni surtout le bruit : avec un bruit fort, il perd
+plus de la moitié de son rappel (0,94 → 0,36) et ne fait guère mieux que la référence (0,27). Conditions de déploiement à écrire dans la recommandation (mise au point et bruit de
 la caméra contrôlés) ; piste : ajouter du bruit et du flou aux augmentations d'entraînement.
 
 Limite importante pour l'usine : toutes les images NEU-DET contiennent un défaut. On ne peut donc pas mesurer les
 fausses alertes sur des tôles saines, qui sont l'essentiel de la production.
 
 Durées : entraînement de YOLOv8n 640 px 7,5 min sur GPU (RTX PRO 2000, environnement CUDA à part) ; évaluation
-depuis les poids sauvegardés 15 s sur CPU, dans l'environnement du dépôt.
+depuis les poids sauvegardés 15 s sur CPU, dans l'environnement du dépôt. Chiffres mis à jour le 18/12 avec les
+coûts du groupe (seuil 0,30 → 0,10).
 
 ## Partie 2, défauts rares : méthode
 
@@ -181,23 +191,26 @@ Moyenne ± écart-type sur 5 tirages (`resultats/rares_classification_val.csv`).
 
 Validation, 43 défauts `crazing` annotés, moyenne ± écart-type sur 3 tirages des 15 images
 (`resultats/rares_localisation_val.csv`, détail par tirage dans `rares_localisation_tirages_val.csv`). Même
-variante (yolov8n 640 px), mêmes règles de mesure et même choix du seuil sur la validation qu'en partie 1.
+variante (yolov8n 640 px), mêmes règles de mesure et même choix du seuil par les coûts, sur la validation, qu'en
+partie 1 (seuil choisi pour chaque modèle : 0,10 pour le complet, 0,10 à 0,15 en réduit, 0,05 avec
+suréchantillonnage).
 
 | Situation | AP@0.5 `crazing` | Rappel `crazing`, bon type exigé (IoU 0,5) | Rappel `crazing`, position seule (IoU 0,3) | F1 global |
 | --- | --- | --- | --- | --- |
-| complet (modèle de la partie 1) | 0,591 | 0,395 | 0,488 | 0,766 |
-| réduit (15 images) | 0,318 ± 0,043 | 0,194 ± 0,136 | 0,333 ± 0,317 | 0,747 ± 0,037 |
-| réduit + suréchantillonnage (×8) | 0,301 ± 0,084 | 0,186 ± 0,081 | 0,333 ± 0,094 | 0,761 ± 0,014 |
+| complet (modèle de la partie 1) | 0,591 | 0,860 | 0,930 | 0,575 |
+| réduit (15 images) | 0,318 ± 0,043 | 0,659 ± 0,119 | 0,907 ± 0,023 | 0,588 ± 0,059 |
+| réduit + suréchantillonnage (×8) | 0,301 ± 0,084 | 0,380 ± 0,075 | 0,674 ± 0,023 | 0,532 ± 0,043 |
 
 Lecture :
 
-- Avec 15 images, YOLO perd environ la moitié de son AP sur `crazing` (0,59 → 0,32) et la moitié de son rappel
-  quand le type doit être juste (0,40 → 0,19). Les autres types ne bougent presque pas (F1 global 0,77 → 0,75).
-- Le suréchantillonnage ne récupère rien (AP 0,30, part récupérée nulle) : recopier les mêmes 15 images n'apporte
-  pas d'information nouvelle au détecteur, contrairement à l'augmentation pour le SVM en classification.
-- Le rappel « position seule » varie énormément d'un tirage à l'autre (0,12 à 0,70) : les boîtes de `crazing`
-  sont grandes et diffuses, et le seuil change avec chaque modèle. L'AP, qui ne dépend pas du seuil, est la mesure
-  à retenir ici.
+- Avec 15 images, YOLO perd environ la moitié de son AP sur `crazing` (0,59 → 0,32). Avec le seuil bas tiré des
+  coûts, il trouve encore la position de presque tous les défauts (0,93 → 0,91), mais il les nomme beaucoup moins
+  bien : rappel avec le bon type 0,86 → 0,66.
+- Le suréchantillonnage ne récupère rien et fait même pire (AP 0,30, rappel avec le bon type 0,38) : recopier les
+  mêmes 15 images n'apporte pas d'information nouvelle au détecteur, contrairement à l'augmentation pour le SVM en
+  classification. Ses trois modèles choisissent le plus petit seuil de la grille (0,05) : leurs scores sur
+  `crazing` sont trop bas pour que le seuil compense.
+- L'AP, qui ne dépend pas du seuil, est la mesure la plus fiable pour comparer les situations.
 - Seuils et meilleures époques sont choisis sur la même validation : chiffres un peu optimistes.
 
 Entraînements faits sur GPU Tesla T4 (notebook Kaggle, PyTorch 2.11 CUDA, environ 12,5 min par tirage) ;
@@ -297,8 +310,7 @@ Lecture :
 1. ~~Localisation~~ : fait (reste le seuil tiré des coûts, automatique une fois `COUTS` rempli).
 2. ~~Défauts rares~~ (partie 2) : classification et localisation faites sur la validation ; reste le test.
 3. ~~Hypothèses de coût~~ : fixées le 18/12 (tôles 1 000 / 50 € par défaut, pompes 10 000 / 500 / 5 000 €/h).
-   Relancer `localisation_yolo.py evaluer` et l'évaluation de la partie 2 : leur seuil passe de 0,30 (F1) à un
-   seuil tiré des coûts, et leurs chiffres changent.
+   Seuils et chiffres des parties 1 et 2 recalculés avec ces coûts (`main.py` sur la validation, 18/12).
 4. ~~Pompes~~ : fait sur la validation, coûts des pompes fixés ; reste l'évaluation sur le test, à la fin.
 5. **Pipeline** `projet/main.py` : localisation de la partie 1, parties 2 et 3 branchées (80 s sur CPU, validation) ;
    reste la classification de la partie 1 (`reference_classique.py` et `deep_classification.py` réentraînent et
