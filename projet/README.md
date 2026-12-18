@@ -22,6 +22,10 @@ projet/
     localisation_commun.py      mesure commune de la localisation (IoU, rappel par type et par taille, seuil)
     localisation_reference.py   localisation sans deep learning : écart au fond local (étape 4)
     localisation_yolo.py        localisation avec YOLO : entraînement, choix du seuil, comparaison (étape 4)
+  rares/
+    rares_commun.py             réduction du type rare à 15 images, tirages, part de la perte récupérée
+    rares_classification.py     partie 2, classification : SVM et ResNet18 gelé, pondération et augmentation
+    rares_localisation.py       partie 2, localisation : YOLO réduit et suréchantillonné
   pompes/
     skab_reference.py           découpage temporel et détecteurs classiques
   sauvegardes/                  poids et réglages retenus, versionnés (le pipeline repart d'ici)
@@ -45,6 +49,9 @@ Les scripts sont à lancer dans cet ordre. Durées mesurées sur un portable, CP
 | `python projet/toles/localisation_yolo.py entrainer` (GPU, voir plus bas) | ~25 min sur GPU (3 variantes) | `sauvegardes/localisation_yolo.pt` |
 | `uv run python projet/toles/localisation_yolo.py evaluer` | ~15 s (CPU) | comparaison sur la validation dans `resultats/` |
 | `uv run python projet/toles/localisation_yolo.py robustesse` | ~35 s (CPU) | validation sous flou, bruit, éclairage (option) |
+| `uv run python projet/rares/rares_classification.py` | à mesurer (estimé ~3 min CPU) | `resultats/rares_classification_val.csv` |
+| `python projet/rares/rares_localisation.py entrainer` (GPU) | à mesurer (6 entraînements YOLO) | `sauvegardes/rares/*.pt` |
+| `uv run python projet/rares/rares_localisation.py evaluer` | à mesurer (CPU) | `resultats/rares_localisation_val.csv` |
 
 ### Localisation : entraînement sur GPU
 
@@ -62,6 +69,9 @@ uv pip install --python ~/.venvs/projet-dl-gpu/bin/python -r /tmp/req.txt
 
 `evaluer` donne aussi la mesure « avec classe » de la référence si `reference_classique.py` a été lancé avant (les
 boîtes de la référence reçoivent alors le type prédit pour l'image par le SVM).
+
+`rares_localisation.py entrainer` s'entraîne de la même façon, dans le même environnement GPU. On peut lancer une
+partie des tirages seulement : `--tirages 0`.
 
 Sans GPU, la même commande marche dans l'environnement du dépôt (`uv run python ...`), mais elle est beaucoup plus
 longue. L'évaluation, elle, repart des poids sauvegardés et tourne sur CPU.

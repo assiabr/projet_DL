@@ -9,7 +9,7 @@
 | Partie 1, tôles : classification deep learning (étape 3) | fait |
 | Partie 1, tôles : localisation (étape 4) | fait : référence sans DL et YOLO, sur la validation |
 | Partie 1, tôles : analyse des erreurs, robustesse | localisation : fait (par type, par taille, conditions dégradées) |
-| Partie 2, défauts rares | à faire |
+| Partie 2, défauts rares | classification faite (validation) ; localisation : code prêt, entraînement GPU à lancer |
 | Partie 3, pompes : découpage et référence classique | fait, résultats provisoires |
 | Partie 3, pompes : modèle deep learning, détection précoce | à faire |
 | Hypothèses de coût et seuils | à faire (`config.py`, section `COUTS`) |
@@ -44,6 +44,10 @@ Tous les chiffres ci-dessous sont sur la **validation**. Le test n'a été utili
    7 en test (`valve1/13` à `valve1/15`, `valve2/0` à `valve2/3`). Normalisation et seuils calculés sur
    l'entraînement seul. Le test contient des pannes `valve2` absentes de l'entraînement : choix à
    confirmer par le groupe.
+4. **Type rare (partie 2)** : `crazing`. C'est une fissuration, donc un défaut grave à laisser passer ; c'est
+   déjà le point faible de YOLO (rappel 0,49 en validation) ; et il n'apparaît jamais comme défaut secondaire
+   dans les images des autres types, donc le réduire à 15 images en entraînement le réduit vraiment.
+   `inclusion` ou `patches` auraient gardé des dizaines de boîtes cachées dans d'autres images.
 
 ## Résultats — partie 1, classification
 
@@ -131,6 +135,52 @@ fausses alertes sur des tôles saines, qui sont l'essentiel de la production.
 Durées : entraînement de YOLOv8n 640 px 7,5 min sur GPU (RTX PRO 2000, environnement CUDA à part) ; évaluation
 depuis les poids sauvegardés 15 s sur CPU, dans l'environnement du dépôt.
 
+## Partie 2, défauts rares : méthode
+
+Le type `crazing` garde 15 images d'entraînement sur 180 ; la validation (20 images `crazing`) et le test
+(100) ne changent pas. Le tirage des 15 images est refait avec plusieurs graines (5 en classification, 3 en
+localisation, les mêmes graines 0, 1, 2 dans les deux), et on donne moyenne et écart-type.
+
+| Bloc | Situations comparées | Mesures |
+| --- | --- | --- |
+| Classification (`rares_classification.py`) | complet, réduit, réduit + pondération, réduit + augmentation (7 rotations et symétries par image), réduit + les deux ; pour le SVM et ResNet18 gelé, avec les réglages de la partie 1 | rappel et précision de `crazing`, F1 macro, rappel moyen des autres types |
+| Localisation (`rares_localisation.py`) | complet (modèle de la partie 1), réduit, réduit + suréchantillonnage (×8) ; même variante YOLO et mêmes règles de mesure que la partie 1 | rappel de `crazing` (IoU 0,3, et IoU 0,5 avec le bon type), AP@0.5 de `crazing`, F1 global |
+
+La part de la perte récupérée par une solution vaut (solution − réduit) / (complet − réduit) : 0 si elle ne
+rattrape rien, 1 si elle revient au niveau complet.
+
+Le fine-tuning complet de ResNet18 n'est pas refait pour la partie 2 : 10 min par entraînement sur CPU, multiplié
+par 5 tirages et 5 situations, c'est hors budget.
+
+### Résultats de classification (validation, 20 images `crazing`)
+
+Moyenne ± écart-type sur 5 tirages (`resultats/rares_classification_val.csv`).
+
+| Classifieur | Situation | Rappel `crazing` | Précision `crazing` | F1 macro | Part de la perte récupérée |
+| --- | --- | --- | --- | --- | --- |
+| SVM | complet | 1,000 | 0,952 | 0,983 | |
+| SVM | réduit | 0,000 ± 0,000 | 0,000 ± 0,000 | 0,770 ± 0,000 | |
+| SVM | réduit + pondération | 0,370 ± 0,097 | 1,000 ± 0,000 | 0,875 ± 0,022 | 0,37 |
+| SVM | réduit + augmentation | 0,790 ± 0,055 | 0,953 ± 0,027 | 0,950 ± 0,009 | 0,79 |
+| SVM | réduit + augmentation + pondération | 0,820 ± 0,045 | 0,942 ± 0,003 | 0,953 ± 0,008 | 0,82 |
+| ResNet18 gelé | complet | 1,000 | 0,952 | 0,992 | |
+| ResNet18 gelé | réduit | 0,950 ± 0,000 | 1,000 ± 0,000 | 0,992 ± 0,000 | |
+| ResNet18 gelé | réduit + pondération | 0,960 ± 0,022 | 0,980 ± 0,027 | 0,990 ± 0,004 | 0,20 |
+| ResNet18 gelé | réduit + augmentation | 0,960 ± 0,022 | 1,000 ± 0,000 | 0,993 ± 0,004 | 0,20 |
+| ResNet18 gelé | réduit + augmentation + pondération | 0,960 ± 0,022 | 1,000 ± 0,000 | 0,993 ± 0,004 | 0,20 |
+
+- Le SVM s'effondre avec 15 images : il ne reconnaît plus aucun `crazing` (rappel 0 sur tous les tirages).
+  L'augmentation récupère l'essentiel (rappel 0,79), la pondération seule beaucoup moins (0,37) ; les deux ensemble
+  donnent le meilleur résultat (0,82, soit 82 % de la perte récupérée).
+- ResNet18 gelé perd très peu (rappel 0,95, une image ratée sur 20) : les caractéristiques apprises sur ImageNet
+  suffisent à séparer `crazing` avec peu d'exemples. La part récupérée (0,20) porte sur une perte d'une seule image,
+  elle n'est pas significative avec 20 images de validation.
+- Les autres types ne se dégradent pas (rappel moyen 0,98 à 1,00 dans toutes les situations).
+
+### Résultats de localisation
+
+À compléter après l'entraînement sur GPU (`resultats/rares_localisation_val.csv`).
+
 ## Résultats — partie 3, pompes (provisoires)
 
 Validation, 7 séries. Seuil provisoire : quantile 99 % des scores normaux d'entraînement
@@ -170,8 +220,8 @@ Points de vigilance :
 ## Reste à faire, par ordre de priorité
 
 1. ~~Localisation~~ : fait (reste le seuil tiré des coûts, automatique une fois `COUTS` rempli).
-2. **Défauts rares** (partie 2) : choisir le type, réduire son entraînement à ~15 images
-   (plusieurs tirages), mesurer la perte et ce que récupèrent 2 ou 3 solutions.
+2. **Défauts rares** (partie 2) : classification faite ; entraîner puis évaluer
+   `rares_localisation.py` (GPU), et reporter les résultats ci-dessus.
 3. **Hypothèses de coût** : remplir `COUTS` dans `config.py` avec une justification pour chacune.
 4. **Pompes** : autoencodeur sur fenêtres glissantes, délai de détection, seuil tiré des coûts.
 5. **Pipeline** `projet/main.py` à commande unique, moins de 15 min depuis les poids sauvegardés.
