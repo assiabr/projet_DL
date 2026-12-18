@@ -25,17 +25,21 @@ NEU_N_VAL_PAR_CLASSE = 20
 DEFAUT_RARE = "crazing"
 N_IMAGES_RARE = 15            # le sujet dit « environ 15 »
 
-# Hypothèses de coût, à fixer par le groupe avec une justification (source ou raisonnement).
-# Unité : euros. None = pas encore décidé ; le pipeline doit refuser de tourner tant qu'il en reste.
+# Hypothèses de coût, fixées par le groupe le 18/12 (raisonnement ci-dessous, ce ne sont pas des chiffres de
+# l'usine). Unité : euros. Hypothèse commune : la ligne produit pour 2 000 € par heure.
+# Dans les deux cas, un oubli vaut 20 fausses alertes : c'est ce rapport qui fixe les seuils.
 COUTS = {
+    # Tôles (parties 1 et 2), comptés par défaut (boîte) et non par tôle, comme dans localisation_commun.py.
+    # Défaut non détecté : tôle défectueuse livrée (retour client, remplacement, transport, pénalité).
+    # Fausse alerte : un opérateur revérifie la tôle, la ligne ralentit ~1 min (2 000 €/h / 60) plus son temps.
+    # Limite : même coût pour tous les types, alors qu'une fissure (crazing) coûte sans doute plus qu'une rayure.
     "toles": {
-        "defaut_non_detecte": None,     # par tôle défectueuse livrée (éventuellement par type de défaut)
-        "fausse_alerte": None,          # par tôle écartée ou contrôlée à tort
+        "defaut_non_detecte": 1_000,    # par défaut manqué
+        "fausse_alerte": 50,            # par alerte à tort
     },
-    # Pompes (partie 3). Hypothèses : une panne non anticipée arrête la ligne environ 4 h (4 x 2 000 € de
-    # production perdue) et demande une réparation (~2 000 €) ; une intervention inutile mobilise un technicien
-    # et arrête la pompe environ 1 h ; chaque heure de retard aggrave l'usure avant l'arrêt. Une panne manquée
-    # vaut donc 20 fausses alertes : c'est ce rapport qui fixe le seuil.
+    # Pompes (partie 3). Panne non anticipée : arrêt de ligne ~4 h (4 x 2 000 €) et réparation (~2 000 €).
+    # Fausse alerte : contrôle SANS arrêt de ligne (pompe de secours ou vérification en marche) : ~1 h de
+    # technicien et son déplacement. Retard : chaque heure de retard aggrave l'usure avant l'arrêt.
     "pompes": {
         "panne_non_detectee": 10_000,   # par épisode d'anomalie manqué
         "fausse_alerte": 500,           # par intervention inutile

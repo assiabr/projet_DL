@@ -12,7 +12,7 @@
 | Partie 2, défauts rares | classification et localisation faites (validation) |
 | Partie 3, pompes : découpage et référence classique | fait, résultats provisoires |
 | Partie 3, pompes : modèle deep learning, détection précoce | fait (validation) : autoencodeur, seuils tirés des coûts, analyse série par série ; reste le test |
-| Hypothèses de coût et seuils | pompes : fait ; tôles : à faire (`config.py`, section `COUTS`) |
+| Hypothèses de coût et seuils | fixées le 18/12 (`config.py`) ; seuils des tôles et de la partie 2 à recalculer (`evaluer`) |
 | Pipeline à commande unique, README racine, rapport | `main.py` : localisation (partie 1), partie 2 et partie 3 branchées, 80 s sur CPU ; reste la classification de la partie 1 ; README racine et rapport à faire |
 
 Tous les chiffres ci-dessous sont sur la **validation**. Le test n'a été utilisé par aucun script.
@@ -246,7 +246,9 @@ les anomalies aussi bien que le normal. Deux corrections le rendent utile :
 - **pondération** de l'erreur de chaque capteur par l'inverse de son erreur normale d'entraînement : sinon la
   pression et le courant, bruités, dominent le score.
 
-Hypothèses de coût (`config.py`) : panne manquée 10 000 €, fausse alerte 500 €, retard 5 000 € par heure.
+Hypothèses de coût (`config.py`) : panne manquée 10 000 € (arrêt de ligne ~4 h à 2 000 €/h et réparation),
+fausse alerte 500 € (contrôle sans arrêt de ligne : pompe de secours ou vérification en marche, ~1 h de
+technicien), retard 5 000 € par heure.
 Une panne manquée vaut 20 fausses alertes.
 
 Comparaison sur la validation (`resultats/pompes_comparaison_val.csv`), mêmes règles pour les quatre détecteurs :
@@ -294,7 +296,9 @@ Lecture :
 
 1. ~~Localisation~~ : fait (reste le seuil tiré des coûts, automatique une fois `COUTS` rempli).
 2. ~~Défauts rares~~ (partie 2) : classification et localisation faites sur la validation ; reste le test.
-3. **Hypothèses de coût** : pompes fixées ; reste `COUTS["toles"]` dans `config.py`.
+3. ~~Hypothèses de coût~~ : fixées le 18/12 (tôles 1 000 / 50 € par défaut, pompes 10 000 / 500 / 5 000 €/h).
+   Relancer `localisation_yolo.py evaluer` et l'évaluation de la partie 2 : leur seuil passe de 0,30 (F1) à un
+   seuil tiré des coûts, et leurs chiffres changent.
 4. ~~Pompes~~ : fait sur la validation, coûts des pompes fixés ; reste l'évaluation sur le test, à la fin.
 5. **Pipeline** `projet/main.py` : localisation de la partie 1, parties 2 et 3 branchées (80 s sur CPU, validation) ;
    reste la classification de la partie 1 (`reference_classique.py` et `deep_classification.py` réentraînent et
