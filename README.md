@@ -96,4 +96,4 @@ outils/, pyproject.toml, uv.lock   fournis par le dépôt du cours
 
 ## Usage des outils d'IA
 
-Des assistants d'IA générative (Claude) ont servi d'outil d'aide : recherches, explications, débogage ou encore rédaction (sauf pour le rapport). Les choix de méthode, les hypothèses de coût, la vérification des résultats et la rédaction du rapport sont le travail du groupe.
+Des assistants d'IA générative (Claude) ont servi d'outil d'aide : recherches, explications, débogage ou encore de rédaction (sauf pour le rapport). Les choix de méthode, les hypothèses de coût, la vérification des résultats et la rédaction du rapport sont le travail du groupe.
