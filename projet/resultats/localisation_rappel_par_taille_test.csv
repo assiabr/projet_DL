@@ -1,0 +1,3 @@
+méthode,petit (< 2 %),moyen (2 à 10 %),grand (> 10 %)
+référence sans DL (écart au fond),0.000 (99 boîtes),0.223 (556 boîtes),0.444 (783 boîtes)
+"YOLO yolov8n_640, seuil 0.1",0.869 (99 boîtes),0.903 (556 boîtes),0.953 (783 boîtes)

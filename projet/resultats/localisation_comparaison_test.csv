@@ -1,0 +1,7 @@
+mesure,méthode,vrais positifs,fausses alertes,oublis,précision,rappel,F1,rappel par image
+"sans classe, IoU 0,3",référence sans DL (écart au fond),472,413,966,0.533,0.328,0.406,0.678
+"sans classe, IoU 0,5",référence sans DL (écart au fond),250,635,1188,0.282,0.174,0.215,0.382
+"avec classe, IoU 0,5",référence sans DL (écart au fond),235,650,1203,0.266,0.163,0.202,0.357
+"sans classe, IoU 0,3","YOLO yolov8n_640, seuil 0.1",1334,1746,104,0.433,0.928,0.591,0.993
+"sans classe, IoU 0,5","YOLO yolov8n_640, seuil 0.1",1218,1862,220,0.395,0.847,0.539,0.975
+"avec classe, IoU 0,5","YOLO yolov8n_640, seuil 0.1",1213,1867,225,0.394,0.844,0.537,0.975

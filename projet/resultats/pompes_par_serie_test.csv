@@ -1,0 +1,29 @@
+détecteur,série,détecté,délai (s),fausses alertes,coût (€)
+Autoencodeur,valve1/13,True,54,0,75
+Autoencodeur,valve1/14,True,65,2,1090
+Autoencodeur,valve1/15,True,61,1,585
+Autoencodeur,valve2/0,True,227,0,315
+Autoencodeur,valve2/1,True,86,1,619
+Autoencodeur,valve2/2,True,244,0,339
+Autoencodeur,valve2/3,True,71,0,99
+z max (capteur le plus écarté),valve1/13,True,0,2,1000
+z max (capteur le plus écarté),valve1/14,True,0,2,1000
+z max (capteur le plus écarté),valve1/15,True,0,2,1000
+z max (capteur le plus écarté),valve2/0,True,140,2,1194
+z max (capteur le plus écarté),valve2/1,True,0,2,1000
+z max (capteur le plus écarté),valve2/2,True,0,2,1000
+z max (capteur le plus écarté),valve2/3,True,0,2,1000
+PCA (erreur de reconstruction),valve1/13,True,6,2,1008
+PCA (erreur de reconstruction),valve1/14,True,0,2,1000
+PCA (erreur de reconstruction),valve1/15,True,0,2,1000
+PCA (erreur de reconstruction),valve2/0,True,15,2,1021
+PCA (erreur de reconstruction),valve2/1,True,0,2,1000
+PCA (erreur de reconstruction),valve2/2,True,0,2,1000
+PCA (erreur de reconstruction),valve2/3,True,0,2,1000
+Isolation Forest,valve1/13,True,35,1,549
+Isolation Forest,valve1/14,True,41,1,557
+Isolation Forest,valve1/15,True,0,2,1000
+Isolation Forest,valve2/0,True,273,1,879
+Isolation Forest,valve2/1,True,48,1,567
+Isolation Forest,valve2/2,True,42,1,558
+Isolation Forest,valve2/3,True,59,0,82

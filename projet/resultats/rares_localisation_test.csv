@@ -1,0 +1,4 @@
+situation,tirages,rappel du type rare,"rappel du type rare, bon type exigé (IoU 0,5)",AP@0.5 du type rare,F1 global,part récupérée (rappel du type rare),part récupérée (AP@0.5 du type rare)
+complet,1,0.894,0.695,0.434,0.591,,
+réduit,3,0.845 ± 0.014,0.590 ± 0.017,0.261 ± 0.034,0.598 ± 0.051,,
+réduit + suréchantillonnage,3,0.525 ± 0.042,0.322 ± 0.032,0.206 ± 0.020,0.533 ± 0.049,-6.46,-0.32

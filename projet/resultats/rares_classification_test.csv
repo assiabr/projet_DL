@@ -1,0 +1,11 @@
+classifieur,situation,tirages,rappel du type rare,précision du type rare,F1 macro,rappel moyen des autres types,part de la perte récupérée
+référence sans DL (SVM),complet,1,1.000,0.935,0.930,0.916,
+référence sans DL (SVM),réduit,5,0.000 ± 0.000,0.000 ± 0.000,0.722 ± 0.000,0.930 ± 0.000,
+référence sans DL (SVM),réduit + pondération,5,0.482 ± 0.073,1.000 ± 0.000,0.848 ± 0.015,0.928 ± 0.000,0.48
+référence sans DL (SVM),réduit + augmentation,5,0.856 ± 0.048,0.951 ± 0.009,0.911 ± 0.008,0.921 ± 0.002,0.86
+référence sans DL (SVM),réduit + augmentation + pondération,5,0.896 ± 0.045,0.951 ± 0.006,0.917 ± 0.007,0.921 ± 0.001,0.9
+ResNet18 gelé,complet,1,1.000,1.000,0.997,0.996,
+ResNet18 gelé,réduit,5,0.988 ± 0.011,1.000 ± 0.000,0.995 ± 0.002,0.996 ± 0.000,
+ResNet18 gelé,réduit + pondération,5,1.000 ± 0.000,1.000 ± 0.000,0.997 ± 0.000,0.996 ± 0.000,1.0
+ResNet18 gelé,réduit + augmentation,5,0.996 ± 0.009,1.000 ± 0.000,0.996 ± 0.001,0.996 ± 0.000,0.67
+ResNet18 gelé,réduit + augmentation + pondération,5,1.000 ± 0.000,1.000 ± 0.000,0.997 ± 0.000,0.996 ± 0.000,1.0

@@ -1,0 +1,43 @@
+classifieur,situation,tirage,images rares en entraînement,rappel du type rare,précision du type rare,F1 macro,rappel moyen des autres types
+classique,complet,,180,1.0,0.9346,0.93,0.916
+classique,réduit,0.0,15,0.0,0.0,0.7217,0.93
+classique,réduit,1.0,15,0.0,0.0,0.7217,0.93
+classique,réduit,2.0,15,0.0,0.0,0.7217,0.93
+classique,réduit,3.0,15,0.0,0.0,0.7217,0.93
+classique,réduit,4.0,15,0.0,0.0,0.7217,0.93
+classique,réduit + pondération,0.0,15,0.42,1.0,0.8359,0.928
+classique,réduit + pondération,1.0,15,0.56,1.0,0.8642,0.928
+classique,réduit + pondération,2.0,15,0.51,1.0,0.8544,0.928
+classique,réduit + pondération,3.0,15,0.39,1.0,0.8294,0.928
+classique,réduit + pondération,4.0,15,0.53,1.0,0.8584,0.928
+classique,réduit + augmentation,0.0,15,0.82,0.9425,0.9035,0.92
+classique,réduit + augmentation,1.0,15,0.93,0.949,0.9219,0.92
+classique,réduit + augmentation,2.0,15,0.82,0.9647,0.907,0.924
+classique,réduit + augmentation,3.0,15,0.83,0.9432,0.9052,0.92
+classique,réduit + augmentation,4.0,15,0.88,0.9565,0.9153,0.922
+classique,réduit + augmentation + pondération,0.0,15,0.84,0.9438,0.9069,0.92
+classique,réduit + augmentation + pondération,1.0,15,0.95,0.95,0.9252,0.92
+classique,réduit + augmentation + pondération,2.0,15,0.86,0.9556,0.912,0.922
+classique,réduit + augmentation + pondération,3.0,15,0.92,0.9485,0.9202,0.92
+classique,réduit + augmentation + pondération,4.0,15,0.91,0.9579,0.9203,0.922
+resnet,complet,,180,1.0,1.0,0.9967,0.996
+resnet,réduit,0.0,15,0.97,1.0,0.9917,0.996
+resnet,réduit,1.0,15,0.99,1.0,0.995,0.996
+resnet,réduit,2.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit,3.0,15,0.99,1.0,0.995,0.996
+resnet,réduit,4.0,15,0.99,1.0,0.995,0.996
+resnet,réduit + pondération,0.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + pondération,1.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + pondération,2.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + pondération,3.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + pondération,4.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + augmentation,0.0,15,0.98,1.0,0.9933,0.996
+resnet,réduit + augmentation,1.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + augmentation,2.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + augmentation,3.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + augmentation,4.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + augmentation + pondération,0.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + augmentation + pondération,1.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + augmentation + pondération,2.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + augmentation + pondération,3.0,15,1.0,1.0,0.9967,0.996
+resnet,réduit + augmentation + pondération,4.0,15,1.0,1.0,0.9967,0.996
