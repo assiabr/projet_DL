@@ -1,4 +1,4 @@
-# Bilan d'avancement — 16 décembre 2026
+# Bilan d'avancement — 19 décembre 2026
 
 ## Où on en est
 
@@ -7,15 +7,92 @@
 | Partie 1, tôles : exploration (étape 1) | fait |
 | Partie 1, tôles : référence sans deep learning (étape 2) | fait |
 | Partie 1, tôles : classification deep learning (étape 3) | fait |
-| Partie 1, tôles : localisation (étape 4) | fait : référence sans DL et YOLO, sur la validation |
+| Partie 1, tôles : localisation (étape 4) | fait : référence sans DL et YOLO ; validation et test |
 | Partie 1, tôles : analyse des erreurs, robustesse | localisation : fait (par type, par taille, conditions dégradées) |
-| Partie 2, défauts rares | classification et localisation faites (validation) |
-| Partie 3, pompes : découpage et référence classique | fait, résultats provisoires |
-| Partie 3, pompes : modèle deep learning, détection précoce | fait (validation) : autoencodeur, seuils tirés des coûts, analyse série par série ; reste le test |
+| Partie 2, défauts rares | classification et localisation faites ; validation et test |
+| Partie 3, pompes : découpage et référence classique | fait ; validation et test |
+| Partie 3, pompes : modèle deep learning, détection précoce | fait : autoencodeur, seuils tirés des coûts, analyse série par série ; validation et test |
 | Hypothèses de coût et seuils | fixées le 18/12 (`config.py`) ; seuils des tôles et de la partie 2 recalculés (0,30 → 0,10) |
-| Pipeline à commande unique, README racine, rapport | `main.py` : les trois parties branchées, classification de la partie 1 comprise, 176 s sur CPU (validation) ; README racine et rapport à faire |
+| Pipeline à commande unique, README racine, rapport | `main.py` : les trois parties branchées, environ 1 à 3 min sur CPU (validation), 6 min pour le test ; README racine et rapport à faire |
 
-Tous les chiffres ci-dessous sont sur la **validation**. Le test n'a été utilisé par aucun script.
+Évaluation finale sur le test faite le 19/12, une seule fois (`main.py --partie test --confirmer-test`), tous
+les réglages gelés ; ses résultats sont dans la section suivante et dans `projet/resultats/*_test.csv`. Plus rien
+ne doit changer dans le code, les réglages ou les coûts. Les sections suivantes donnent les chiffres de
+**validation**, sur lesquels tous les choix ont été faits.
+
+## Résultats sur le test (19/12, une seule fois)
+
+Mêmes scripts, mêmes réglages et mêmes règles de mesure que sur la validation.
+
+### Partie 1, classification (600 images, 100 par type ; `classification_test.csv`)
+
+| Méthode | Validation (F1 macro) | Test (F1 macro) |
+| --- | --- | --- |
+| Référence sans DL : LBP + HOG + SVM | 0,983 | **0,930** |
+| ResNet18 gelé + régression logistique | 0,992 | **0,997** |
+| ResNet18 fine-tuné (époque 3) | 1,000 | **0,997** |
+
+Le test départage enfin les méthodes : la référence perd 5 points (rappel `patches` 0,81, `inclusion` 0,95,
+`pitted_surface` et `scratches` 0,91), les deux ResNet18 restent à 2 erreurs sur 600. Le fine-tuning n'apporte rien
+de plus que ResNet18 gelé, qui est plus simple et plus rapide.
+
+### Partie 1, localisation (600 images, 1 438 défauts annotés ; `localisation_comparaison_test.csv`)
+
+| Méthode (sans classe, IoU 0,3) | Précision | Rappel | F1 | Tôles où un défaut est trouvé |
+| --- | --- | --- | --- | --- |
+| Référence sans DL (écart au fond) | 0,533 | 0,328 | 0,406 | 68 % |
+| YOLOv8n 640 px, seuil 0,10 | 0,433 | 0,928 | 0,591 | 99 % |
+
+- Validation → test pour YOLO : rappel 0,94 → 0,93, précision 0,41 → 0,43, mAP@0.5 0,808 → 0,764
+  (mAP@0.5:0.95 0,482 → 0,433). Avec le type exigé (IoU 0,5) : rappel 0,844 contre 0,163 pour la référence.
+- 104 défauts ratés et 1 746 fausses alertes sur 600 tôles, soit environ 3 fausses alertes par tôle, comme en
+  validation : c'est la conséquence voulue du rapport de coûts 20 pour 1.
+- Rappel de YOLO par type : `crazing` 0,89, `inclusion` 0,92, `patches` 0,96, `pitted_surface` 0,88,
+  `rolled-in_scale` 0,92, `scratches` 0,97. AP@0.5 par type : `crazing` 0,43 (le plus faible, 0,59 en validation),
+  `rolled-in_scale` 0,62, `inclusion` 0,83, `pitted_surface` 0,83, `patches` 0,94, `scratches` 0,94.
+- Rappel par taille : petits défauts (< 2 %, 99 boîtes) 87 % pour YOLO contre 0 % pour la référence ; moyens 90 %
+  contre 22 % ; grands 95 % contre 44 %.
+
+### Partie 2, défauts rares (`rares_classification_test.csv`, `rares_localisation_test.csv`)
+
+Classification, 100 images `crazing`, 5 tirages :
+
+| Classifieur, situation | Rappel `crazing` (val) | Rappel `crazing` (test) | F1 macro (test) |
+| --- | --- | --- | --- |
+| SVM, complet | 1,00 | 1,000 | 0,930 |
+| SVM, réduit | 0,00 | 0,000 ± 0,000 | 0,722 |
+| SVM, réduit + pondération | 0,37 | 0,482 ± 0,073 | 0,848 |
+| SVM, réduit + augmentation | 0,79 | 0,856 ± 0,048 | 0,911 |
+| SVM, réduit + augmentation + pondération | 0,82 | 0,896 ± 0,045 | 0,917 |
+| ResNet18 gelé, réduit | 0,95 | 0,988 ± 0,011 | 0,995 |
+
+Localisation, 3 tirages :
+
+| Situation | AP@0.5 `crazing` (val) | AP@0.5 `crazing` (test) | Rappel `crazing`, bon type, IoU 0,5 (test) |
+| --- | --- | --- | --- |
+| complet | 0,591 | 0,434 | 0,695 |
+| réduit (15 images) | 0,318 | 0,261 ± 0,034 | 0,590 ± 0,017 |
+| réduit + suréchantillonnage | 0,301 | 0,206 ± 0,020 | 0,322 ± 0,032 |
+
+Les conclusions de la validation se confirment : le SVM s'effondre sans augmentation, l'augmentation récupère
+l'essentiel (rappel 0,90), ResNet18 gelé ne perd presque rien, YOLO perd environ 40 % de son AP sur `crazing` et
+le suréchantillonnage fait pire.
+
+### Partie 3, pompes (7 séries : `valve1/13` à `15`, `valve2/0` à `3` ; `pompes_comparaison_test.csv`)
+
+| Détecteur | Coût (val) | AP (test) | Pannes détectées (test) | Délai médian (test) | Fausses alertes (test) | Coût (test) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Autoencodeur | 3 078 € | 0,815 | 7/7 | 71 s | 4 | **3 122 €** |
+| Isolation Forest (retenu sur la validation) | 1 007 € | 0,802 | 7/7 | 42 s | 7 | 4 192 € |
+| Écart maximal par capteur | 5 715 € | 0,387 | 7/7 | 0 s | 14 | 7 194 € |
+| PCA | 6 854 € | 0,359 | 7/7 | 0 s | 14 | 7 029 € |
+
+- Toutes les pannes sont détectées, y compris les 4 pannes `valve2`, jamais vues à l'entraînement ni en validation.
+- Le classement s'inverse : sur le test, l'autoencodeur coûte moins cher que l'Isolation Forest (4 fausses alertes
+  contre 7, AP 0,815 contre 0,802). Le choix fait sur la validation (Isolation Forest) n'est pas modifié après coup ;
+  l'écart, sur 7 séries, est à discuter dans le rapport.
+- Délais les plus longs sur `valve2/0` (227 s pour l'autoencodeur, 273 s pour l'Isolation Forest) et `valve2/2`
+  (244 s pour l'autoencodeur) : la panne nouvelle est vue, mais plus tard.
 
 ## Données
 
@@ -319,4 +396,4 @@ Lecture :
 5. ~~Pipeline~~ `projet/main.py` : les trois parties branchées, classification de la partie 1 comprise (modes
    `entrainer` / `evaluer`, modèles versionnés) ; 176 s sur CPU (i5-1335U, validation). Reste l'évaluation sur le test,
    une seule fois, tous ensemble.
-6. **Rapport** (10 pages) et README racine.
+6. **Rapport** (10 pages, `projet/rapport.pdf`) et README racine. L'évaluation sur le test est faite (19/12).
